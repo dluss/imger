@@ -1,6 +1,6 @@
 appId: com.imger.app
-productName: IMger
-copyright: Copyright © 2024 IMger
+productName: IMGer
+copyright: Copyright © 2024 IMGer
 
 directories:
   buildResources: resources
@@ -24,18 +24,18 @@ asarUnpack:
   - node_modules/ffmpeg-static/**
 
 win:
-  executableName: IMger
+  executableName: IMGer
   target:
     - target: nsis
       arch: [x64]
     - target: portable
       arch: [x64]
-  icon: resources/ico-transparent.png
+  icon: resources/icon.ico
 
 nsis:
-  artifactName: IMger-Setup-${version}.${ext}
-  shortcutName: IMger
-  uninstallDisplayName: IMger
+  artifactName: IMGer-Setup-${version}.${ext}
+  shortcutName: IMGer
+  uninstallDisplayName: IMGer
   createDesktopShortcut: always
   createStartMenuShortcut: true
 
@@ -52,7 +52,7 @@ mac:
   icon: resources/ico-transparent.png
 
 dmg:
-  artifactName: Imger-${version}.${ext}
+  artifactName: IMGer-${version}.${ext}
 
 linux:
   target:
