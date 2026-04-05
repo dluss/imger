@@ -11,10 +11,11 @@ export function useProcessing() {
     convertSettings,
     extractSettings,
     presetSettings,
+    metadataSettings,
+    fileMetadata,
     setIsProcessing,
     setProgress,
     updateFile,
-    clearFiles,
   } = useAppStore()
 
   const process = async () => {
@@ -79,6 +80,50 @@ export function useProcessing() {
           { format: extractSettings.format, timestamp: extractSettings.timestamp },
           outputDir
         )
+      } else if (mode === 'metadata') {
+        const { mode: metaMode, format, quality } = metadataSettings
+        resultFiles = imageFiles
+
+        if (metaMode === 'batch') {
+          // One set of fields applied to all files
+          const { title, description, creator, copyright, keywords } = metadataSettings
+          results = await window.api.writeMetadata(
+            imageFiles.map((f) => f.path),
+            {
+              title: title || undefined,
+              description: description || undefined,
+              creator: creator || undefined,
+              copyright: copyright || undefined,
+              keywords: keywords || undefined,
+              format: format === 'original' ? undefined : format,
+              quality,
+            },
+            outputDir
+          )
+        } else {
+          // Per-file: process each file individually with its own metadata
+          const perResults: unknown[] = []
+          for (let i = 0; i < imageFiles.length; i++) {
+            const f = imageFiles[i]
+            const fm = fileMetadata[f.id] ?? {}
+            const [r] = await window.api.writeMetadata(
+              [f.path],
+              {
+                title: fm.title || undefined,
+                description: fm.description || undefined,
+                creator: fm.creator || undefined,
+                copyright: fm.copyright || undefined,
+                keywords: fm.keywords || undefined,
+                format: format === 'original' ? undefined : format,
+                quality,
+              },
+              outputDir
+            )
+            perResults.push(r)
+            setProgress(Math.round(((i + 1) / imageFiles.length) * 100), `${i + 1}/${imageFiles.length}`)
+          }
+          results = perResults
+        }
       } else if (mode === 'presets' && presetSettings.preset) {
         const { preset, format } = presetSettings
         resultFiles = imageFiles

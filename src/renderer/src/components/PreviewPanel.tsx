@@ -8,8 +8,33 @@ interface PreviewPanelProps {
   onClose: () => void
 }
 
+interface ExifData {
+  title: string
+  description: string
+  creator: string
+  copyright: string
+  keywords: string
+  width: number
+  height: number
+  format: string
+  dateTaken: string
+  gpsLat: number | null
+  gpsLon: number | null
+  cameraMake: string
+  cameraModel: string
+}
+
+const MetaRow: React.FC<{ label: string; value: string }> = ({ label, value }) => (
+  <div className="flex flex-col gap-0.5">
+    <span className="text-[10px] font-semibold uppercase tracking-wider text-text-subtle">{label}</span>
+    <span className="text-[12px] text-text leading-snug break-words">{value}</span>
+  </div>
+)
+
 export const PreviewPanel: React.FC<PreviewPanelProps> = ({ file, onClose }) => {
   const [outputPreview, setOutputPreview] = useState<string | null>(null)
+  const [exif, setExif] = useState<ExifData | null>(null)
+  const [exifLoading, setExifLoading] = useState(false)
 
   useEffect(() => {
     if (file.outputPath && !file.isVideo) {
@@ -19,15 +44,32 @@ export const PreviewPanel: React.FC<PreviewPanelProps> = ({ file, onClose }) => 
     }
   }, [file.outputPath, file.isVideo])
 
+  // Load EXIF for image files
+  useEffect(() => {
+    if (file.isVideo) return
+    setExif(null)
+    setExifLoading(true)
+    window.api.readExif(file.path)
+      .then(setExif)
+      .catch(() => {})
+      .finally(() => setExifLoading(false))
+  }, [file.path, file.isVideo])
+
   const previewSrc = outputPreview || file.preview || null
   const saved =
     file.outputSize != null && file.size > 0
       ? Math.round(((file.size - file.outputSize) / file.size) * 100)
       : null
 
+  const hasExifContent = exif && (
+    exif.title || exif.description || exif.creator || exif.copyright ||
+    exif.keywords || exif.width || exif.dateTaken || exif.cameraMake || exif.gpsLat != null
+  )
+
   return (
     <div className="glass w-72 border-l flex flex-col flex-shrink-0">
-      <div className="flex items-center justify-between px-4 py-3" style={{ borderBottom: '1px solid rgba(255,255,255,0.07)' }}>
+      {/* Header */}
+      <div className="flex items-center justify-between px-4 py-3 flex-shrink-0" style={{ borderBottom: '1px solid rgba(255,255,255,0.07)' }}>
         <span className="text-[12px] font-semibold uppercase tracking-[0.1em] text-text-subtle">Preview</span>
         <button
           onClick={onClose}
@@ -37,35 +79,41 @@ export const PreviewPanel: React.FC<PreviewPanelProps> = ({ file, onClose }) => 
         </button>
       </div>
 
-      <div className="relative overflow-hidden flex-shrink-0 bg-black/30" style={{ height: 220, borderBottom: '1px solid rgba(255,255,255,0.07)' }}>
-        {file.isVideo && previewSrc ? (
+      {/* Thumbnail */}
+      <div className="relative overflow-hidden flex-shrink-0 bg-black/30" style={{ height: 200, borderBottom: '1px solid rgba(255,255,255,0.07)' }}>
+        {previewSrc ? (
           <img src={previewSrc} alt={file.name} className="w-full h-full object-contain" />
         ) : file.isVideo ? (
           <div className="w-full h-full flex flex-col items-center justify-center gap-2 text-text-subtle text-[13px]">
-            <Film size={28} className="text-text-muted" />
-            No preview
+            <Film size={28} className="text-text-muted" />No preview
           </div>
-        ) : previewSrc ? (
-          <img src={previewSrc} alt={file.name} className="w-full h-full object-contain" />
         ) : (
           <div className="w-full h-full flex flex-col items-center justify-center gap-2 text-text-subtle text-[13px]">
-            <ImageIcon size={28} className="text-text-muted" />
-            No preview
+            <ImageIcon size={28} className="text-text-muted" />No preview
           </div>
         )}
       </div>
 
-      <div className="p-4 flex flex-col gap-4 overflow-y-auto flex-1">
+      {/* Scrollable content */}
+      <div className="p-4 flex flex-col gap-4 overflow-y-auto flex-1 min-h-0">
+        {/* File info */}
         <div>
           <p className="text-[14px] font-medium text-text truncate" title={file.name}>{file.name}</p>
           <p className="text-[12px] text-text-muted uppercase mt-1">{file.ext}</p>
         </div>
 
+        {/* Size stats */}
         <div className="flex flex-col gap-2">
           <div className="flex justify-between text-[13px]">
             <span className="text-text-muted">Original</span>
             <span className="text-text">{formatBytes(file.size)}</span>
           </div>
+          {exif?.width ? (
+            <div className="flex justify-between text-[13px]">
+              <span className="text-text-muted">Dimensions</span>
+              <span className="text-text">{exif.width} × {exif.height}</span>
+            </div>
+          ) : null}
           {file.outputSize != null && (
             <>
               <div className="flex justify-between text-[13px]">
@@ -86,12 +134,52 @@ export const PreviewPanel: React.FC<PreviewPanelProps> = ({ file, onClose }) => 
           )}
         </div>
 
+        {/* EXIF / Metadata section */}
+        {!file.isVideo && (
+          <div>
+            <div className="flex items-center gap-2 mb-3" style={{ borderTop: '1px solid rgba(255,255,255,0.07)', paddingTop: 12 }}>
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-text-subtle">
+                Embedded Metadata
+              </span>
+            </div>
+
+            {exifLoading && (
+              <p className="text-[12px] text-text-subtle">Reading…</p>
+            )}
+
+            {!exifLoading && !hasExifContent && (
+              <p className="text-[12px] text-text-subtle italic">No metadata found</p>
+            )}
+
+            {!exifLoading && hasExifContent && (
+              <div className="flex flex-col gap-3">
+                {exif!.title && <MetaRow label="Title" value={exif!.title} />}
+                {exif!.description && <MetaRow label="Description" value={exif!.description} />}
+                {exif!.creator && <MetaRow label="Creator" value={exif!.creator} />}
+                {exif!.copyright && <MetaRow label="Copyright" value={exif!.copyright} />}
+                {exif!.keywords && <MetaRow label="Keywords" value={exif!.keywords} />}
+                {exif!.cameraMake && (
+                  <MetaRow label="Camera" value={[exif!.cameraMake, exif!.cameraModel].filter(Boolean).join(' ')} />
+                )}
+                {exif!.dateTaken && (
+                  <MetaRow label="Date taken" value={new Date(exif!.dateTaken).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })} />
+                )}
+                {exif!.gpsLat != null && exif!.gpsLon != null && (
+                  <MetaRow label="GPS" value={`${exif!.gpsLat.toFixed(5)}, ${exif!.gpsLon.toFixed(5)}`} />
+                )}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Output path */}
         {file.outputPath && (
           <div className="p-3 bg-black/25 rounded-lg text-[12px] text-text-muted break-all font-mono leading-relaxed" style={{ border: '1px solid rgba(255,255,255,0.07)' }}>
             {file.outputPath}
           </div>
         )}
 
+        {/* Error */}
         {file.error && (
           <div className="p-3 bg-danger/10 border border-danger/20 rounded-lg text-[12px] text-danger">
             {file.error}

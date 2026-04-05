@@ -5,6 +5,8 @@ import { ResizePanel } from './panels/ResizePanel'
 import { ConvertPanel } from './panels/ConvertPanel'
 import { ExtractPanel } from './panels/ExtractPanel'
 import { PresetsPanel } from './panels/PresetsPanel'
+import { MetadataPanel } from './panels/MetadataPanel'
+import { DownloadPanel } from './panels/DownloadPanel'
 
 export const SettingsPanel: React.FC = () => {
   const { mode } = useAppStore()
@@ -17,6 +19,8 @@ export const SettingsPanel: React.FC = () => {
         {mode === 'convert' && <ConvertPanel />}
         {mode === 'extract' && <ExtractPanel />}
         {mode === 'presets' && <PresetsPanel />}
+        {mode === 'metadata' && <MetadataPanel />}
+        {mode === 'download' && <DownloadPanel />}
       </div>
     </aside>
   )

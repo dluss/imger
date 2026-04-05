@@ -86,6 +86,46 @@ const api = {
   getFileSize: (filePath: string): Promise<number> =>
     ipcRenderer.invoke('file:getSize', filePath),
 
+  // Download operations
+  detectPlatform: (url: string): Promise<string> =>
+    ipcRenderer.invoke('download:detectPlatform', url),
+  fetchVideoTitle: (url: string): Promise<string> =>
+    ipcRenderer.invoke('download:fetchTitle', url),
+  startDownload: (
+    id: string, url: string,
+    opts: { quality: string; noWatermark: boolean; audioOnly: boolean; customFilename?: string },
+    outDir: string
+  ): Promise<{ outPath: string; title: string; error?: string }> =>
+    ipcRenderer.invoke('download:start', id, url, opts, outDir),
+  onDownloadProgress: (
+    callback: (e: { id: string; percent: number; speed: string; eta: string }) => void
+  ): (() => void) => {
+    const handler = (_ev: Electron.IpcRendererEvent, data: { id: string; percent: number; speed: string; eta: string }) => callback(data)
+    ipcRenderer.on('download:progress', handler)
+    return () => ipcRenderer.removeListener('download:progress', handler)
+  },
+  onDownloadDone: (
+    callback: (e: { id: string; outPath: string; title: string; error?: string }) => void
+  ): (() => void) => {
+    const handler = (_ev: Electron.IpcRendererEvent, data: { id: string; outPath: string; title: string; error?: string }) => callback(data)
+    ipcRenderer.on('download:done', handler)
+    return () => ipcRenderer.removeListener('download:done', handler)
+  },
+
+  // Metadata operations
+  readExif: (filePath: string): Promise<{
+    title: string; description: string; creator: string; copyright: string
+    keywords: string; width: number; height: number; format: string; size: number
+    dateTaken: string; gpsLat: number | null; gpsLon: number | null
+    cameraMake: string; cameraModel: string
+  }> => ipcRenderer.invoke('image:readExif', filePath),
+
+  writeMetadata: (
+    files: string[],
+    opts: { title?: string; description?: string; creator?: string; copyright?: string; keywords?: string; format?: string; quality?: number },
+    outDir: string
+  ): Promise<unknown[]> => ipcRenderer.invoke('image:writeMetadata', files, opts, outDir),
+
   // Progress events
   onProgress: (callback: (event: ProgressEvent) => void): (() => void) => {
     const handler = (_e: Electron.IpcRendererEvent, data: ProgressEvent) => callback(data)

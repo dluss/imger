@@ -7,11 +7,15 @@ import {
   convertImage,
   getPreview,
   getImageMeta,
+  readExif,
+  writeMetadata,
   type CompressOptions,
   type ResizeOptions,
   type OutputFormat,
+  type WriteMetadataOptions,
 } from '../processors/image.processor'
 import { extractFirstFrame, getVideoThumbnail, type FrameOptions } from '../processors/video.processor'
+import { downloadVideo, fetchVideoTitle, detectPlatform, type DownloadOptions } from '../processors/downloader'
 
 const IMAGE_EXTS = new Set(['.jpg', '.jpeg', '.png', '.webp', '.avif', '.gif', '.tiff', '.bmp'])
 const VIDEO_EXTS = new Set(['.mp4', '.mov', '.avi', '.mkv', '.webm', '.flv', '.wmv', '.m4v', '.3gp', '.ts', '.mts', '.mpeg', '.mpg'])
@@ -193,4 +197,41 @@ export function registerIpcHandlers(win: BrowserWindow): void {
       return 0
     }
   })
+
+  // ── Metadata operations ────────────────────────────────────
+  ipcMain.handle('image:readExif', (_e, filePath: string) => readExif(filePath))
+
+  // ── Download operations ────────────────────────────────────
+  ipcMain.handle('download:detectPlatform', (_e, url: string) => detectPlatform(url))
+
+  ipcMain.handle('download:fetchTitle', (_e, url: string) => fetchVideoTitle(url))
+
+  ipcMain.handle(
+    'download:start',
+    async (_e, id: string, url: string, opts: DownloadOptions, outDir: string) => {
+      const result = await downloadVideo(url, outDir, opts, (progress) => {
+        win.webContents.send('download:progress', { id, ...progress })
+      })
+      win.webContents.send('download:done', { id, ...result })
+      return result
+    }
+  )
+
+  ipcMain.handle(
+    'image:writeMetadata',
+    async (_e, files: string[], opts: WriteMetadataOptions, outDir: string) => {
+      const results = []
+      for (let i = 0; i < files.length; i++) {
+        const r = await writeMetadata(files[i], outDir, opts)
+        results.push(r)
+        win.webContents.send('progress', {
+          index: i + 1,
+          total: files.length,
+          file: files[i],
+          percent: Math.round(((i + 1) / files.length) * 100),
+        })
+      }
+      return results
+    }
+  )
 }

@@ -1,4 +1,43 @@
-export type AppMode = 'compress' | 'resize' | 'convert' | 'extract' | 'presets'
+export type AppMode = 'home' | 'compress' | 'resize' | 'convert' | 'extract' | 'presets' | 'metadata' | 'download'
+
+export type DownloadPlatform = 'youtube' | 'tiktok' | 'instagram' | 'other'
+export type DownloadQuality = 'best' | '1080p' | '720p' | '480p' | '360p' | 'audio'
+export type DownloadStatus = 'idle' | 'checking' | 'downloading' | 'done' | 'error'
+
+export interface DownloadSettings {
+  url: string
+  quality: DownloadQuality
+  noWatermark: boolean
+  audioOnly: boolean
+  customFilename: string
+}
+
+export interface DownloadItem {
+  id: string
+  url: string
+  platform: DownloadPlatform
+  title: string
+  status: DownloadStatus
+  progress: number
+  speed: string
+  outputPath?: string
+  error?: string
+}
+
+export interface MetadataFields {
+  title: string
+  description: string
+  creator: string
+  copyright: string
+  keywords: string
+}
+
+export interface MetadataSettings extends MetadataFields {
+  mode: 'batch' | 'perFile'
+  overwriteOriginals: boolean
+  format: 'original' | 'jpg' | 'png' | 'webp' | 'avif'
+  quality: number
+}
 
 export type FileStatus = 'idle' | 'processing' | 'done' | 'error'
 

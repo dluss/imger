@@ -6,7 +6,7 @@ import { PreviewPanel } from './PreviewPanel'
 import { createFileItem } from '../lib/utils'
 
 export const FileQueue: React.FC = () => {
-  const { files, clearFiles, addFiles, outputDir, setOutputDir } = useAppStore()
+  const { files, clearFiles, addFiles, outputDir, setOutputDir, setSelectedFileId } = useAppStore()
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [isDragOver, setIsDragOver] = useState(false)
   const dragCounter = useRef(0)
@@ -130,14 +130,18 @@ export const FileQueue: React.FC = () => {
                 key={file.id}
                 file={file}
                 isSelected={file.id === selectedId}
-                onClick={() => setSelectedId(file.id === selectedId ? null : file.id)}
+                onClick={() => {
+                  const next = file.id === selectedId ? null : file.id
+                  setSelectedId(next)
+                  setSelectedFileId(next)
+                }}
               />
             ))}
           </div>
         </div>
 
         {selectedFile && (
-          <PreviewPanel file={selectedFile} onClose={() => setSelectedId(null)} />
+          <PreviewPanel file={selectedFile} onClose={() => { setSelectedId(null); setSelectedFileId(null) }} />
         )}
       </div>
 

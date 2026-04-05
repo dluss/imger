@@ -7,6 +7,10 @@ import type {
   ConvertSettings,
   ExtractSettings,
   PresetSettings,
+  MetadataSettings,
+  MetadataFields,
+  DownloadSettings,
+  DownloadItem,
 } from '../types'
 
 interface AppState {
@@ -17,12 +21,23 @@ interface AppState {
   progress: number
   progressLabel: string
 
+  // Selected file (shared across panels that need it)
+  selectedFileId: string | null
+
   // Mode settings
   compressSettings: CompressSettings
   resizeSettings: ResizeSettings
   convertSettings: ConvertSettings
   extractSettings: ExtractSettings
   presetSettings: PresetSettings
+  metadataSettings: MetadataSettings
+
+  // Per-file metadata overrides (used in 'perFile' metadata mode)
+  fileMetadata: Record<string, Partial<MetadataFields>>
+
+  // Download
+  downloadSettings: DownloadSettings
+  downloads: DownloadItem[]
 
   // Actions
   setMode: (mode: AppMode) => void
@@ -33,20 +48,29 @@ interface AppState {
   setOutputDir: (dir: string) => void
   setIsProcessing: (v: boolean) => void
   setProgress: (percent: number, label?: string) => void
+  setSelectedFileId: (id: string | null) => void
   updateCompressSettings: (s: Partial<CompressSettings>) => void
   updateResizeSettings: (s: Partial<ResizeSettings>) => void
   updateConvertSettings: (s: Partial<ConvertSettings>) => void
   updateExtractSettings: (s: Partial<ExtractSettings>) => void
   updatePresetSettings: (s: Partial<PresetSettings>) => void
+  updateMetadataSettings: (s: Partial<MetadataSettings>) => void
+  setFileMetadata: (id: string, m: Partial<MetadataFields>) => void
+  updateDownloadSettings: (s: Partial<DownloadSettings>) => void
+  addDownload: (item: DownloadItem) => void
+  updateDownload: (id: string, patch: Partial<DownloadItem>) => void
+  removeDownload: (id: string) => void
 }
 
 export const useAppStore = create<AppState>((set) => ({
-  mode: 'compress',
+  mode: 'home',
   files: [],
   outputDir: '',
   isProcessing: false,
   progress: 0,
   progressLabel: '',
+  selectedFileId: null,
+  fileMetadata: {},
 
   compressSettings: { quality: 82, format: 'original' },
   resizeSettings: {
@@ -60,10 +84,32 @@ export const useAppStore = create<AppState>((set) => ({
   convertSettings: { targetFormat: 'webp' },
   extractSettings: { format: 'png', timestamp: '00:00:00.001' },
   presetSettings: { preset: null, format: 'original' },
+  downloadSettings: {
+    url: '',
+    quality: 'best',
+    noWatermark: false,
+    audioOnly: false,
+    customFilename: '',
+  },
+  downloads: [],
+  metadataSettings: {
+    mode: 'perFile',
+    title: '',
+    description: '',
+    creator: '',
+    copyright: '',
+    keywords: '',
+    overwriteOriginals: false,
+    format: 'original',
+    quality: 88,
+  },
 
   setMode: (mode) =>
     set((state) => {
       if (state.mode === mode) return state
+
+      // Home is always accessible — just switch without touching files
+      if (mode === 'home') return { mode, progress: 0, progressLabel: '' }
 
       const hasFiles = state.files.length > 0
       const isVideoQueue = hasFiles && state.files.every((file) => file.isVideo)
@@ -72,7 +118,6 @@ export const useAppStore = create<AppState>((set) => ({
       if (isVideoQueue && mode !== 'extract') return state
       if (isImageQueue && mode === 'extract') return state
 
-      // Reset processed/errored files back to idle so they're ready for the new mode
       const files = state.files.map((f) =>
         f.status === 'done' || f.status === 'error'
           ? { ...f, status: 'idle' as const, outputPath: undefined, outputSize: undefined, error: undefined }
@@ -99,10 +144,7 @@ export const useAppStore = create<AppState>((set) => ({
           ? 'compress'
           : s.mode
 
-      return {
-        files: nextFiles,
-        mode: nextMode,
-      }
+      return { files: nextFiles, mode: nextMode }
     }),
   removeFile: (id) =>
     set((s) => {
@@ -118,14 +160,19 @@ export const useAppStore = create<AppState>((set) => ({
               ? 'compress'
               : s.mode
 
-      return { files, mode }
+      const { [id]: _removed, ...fileMetadata } = s.fileMetadata
+      const selectedFileId = s.selectedFileId === id ? null : s.selectedFileId
+
+      return { files, mode, fileMetadata, selectedFileId }
     }),
   clearFiles: () =>
     set((s) => ({
       files: [],
       progress: 0,
       progressLabel: '',
-      mode: s.mode === 'extract' ? 'compress' : s.mode,
+      mode: s.mode === 'home' ? 'home' : s.mode === 'extract' ? 'compress' : s.mode,
+      selectedFileId: null,
+      fileMetadata: {},
     })),
   updateFile: (id, update) =>
     set((s) => ({
@@ -135,6 +182,7 @@ export const useAppStore = create<AppState>((set) => ({
   setIsProcessing: (isProcessing) => set({ isProcessing }),
   setProgress: (progress, label) =>
     set({ progress, progressLabel: label ?? '' }),
+  setSelectedFileId: (id) => set({ selectedFileId: id }),
   updateCompressSettings: (s) =>
     set((st) => ({ compressSettings: { ...st.compressSettings, ...s } })),
   updateResizeSettings: (s) =>
@@ -145,4 +193,20 @@ export const useAppStore = create<AppState>((set) => ({
     set((st) => ({ extractSettings: { ...st.extractSettings, ...s } })),
   updatePresetSettings: (s) =>
     set((st) => ({ presetSettings: { ...st.presetSettings, ...s } })),
+  updateMetadataSettings: (s) =>
+    set((st) => ({ metadataSettings: { ...st.metadataSettings, ...s } })),
+  setFileMetadata: (id, m) =>
+    set((st) => ({
+      fileMetadata: { ...st.fileMetadata, [id]: { ...st.fileMetadata[id], ...m } },
+    })),
+  updateDownloadSettings: (s) =>
+    set((st) => ({ downloadSettings: { ...st.downloadSettings, ...s } })),
+  addDownload: (item) =>
+    set((st) => ({ downloads: [item, ...st.downloads] })),
+  updateDownload: (id, patch) =>
+    set((st) => ({
+      downloads: st.downloads.map((d) => (d.id === id ? { ...d, ...patch } : d)),
+    })),
+  removeDownload: (id) =>
+    set((st) => ({ downloads: st.downloads.filter((d) => d.id !== id) })),
 }))

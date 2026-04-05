@@ -4,6 +4,8 @@ import fs from 'fs/promises'
 
 const require = createRequire(import.meta.url)
 const sharp = require('sharp') as typeof import('sharp').default
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const exifr = require('exifr') as any
 
 export type OutputFormat = 'jpg' | 'jpeg' | 'png' | 'webp' | 'avif' | 'gif' | 'tiff'
 
@@ -267,4 +269,140 @@ async function createUniquePath(outDir: string, baseName: string, ext: string): 
 
 function normalizePath(inputPath: string): string {
   return path.normalize(inputPath).replace(/[\\/]+/g, path.sep).toLowerCase()
+}
+
+export interface ExifData {
+  title: string
+  description: string
+  creator: string
+  copyright: string
+  keywords: string
+  width: number
+  height: number
+  format: string
+  size: number
+  dateTaken: string
+  gpsLat: number | null
+  gpsLon: number | null
+  cameraMake: string
+  cameraModel: string
+}
+
+export interface WriteMetadataOptions {
+  title?: string
+  description?: string
+  creator?: string
+  copyright?: string
+  keywords?: string
+  format?: OutputFormat
+  quality?: number
+}
+
+export async function readExif(src: string): Promise<ExifData> {
+  const [meta, stat] = await Promise.all([sharp(src).metadata(), fs.stat(src)])
+
+  let parsed: Record<string, unknown> = {}
+  try {
+    parsed = (await exifr.parse(src, {
+      iptc: true,
+      xmp: true,
+      icc: false,
+      jfif: false,
+      tiff: true,
+    })) ?? {}
+  } catch {
+    // exifr may fail on non-EXIF images — continue with defaults
+  }
+
+  const str = (v: unknown): string =>
+    Array.isArray(v) ? (v[0] as string) ?? '' : typeof v === 'string' ? v : ''
+
+  const title =
+    str(parsed.title) ||
+    str(parsed.ObjectName) ||
+    str(parsed.Headline) ||
+    ''
+  const description =
+    str(parsed.description) ||
+    str(parsed.ImageDescription) ||
+    str(parsed.CaptionAbstract) ||
+    ''
+  const creator =
+    str(parsed.creator) ||
+    str(parsed.Artist) ||
+    str(parsed['By-line']) ||
+    ''
+  const copyright =
+    str(parsed.rights) ||
+    str(parsed.Copyright) ||
+    str(parsed.CopyrightNotice) ||
+    ''
+
+  let keywords = ''
+  const kw = parsed.subject ?? parsed.Keywords
+  if (Array.isArray(kw)) keywords = kw.join(', ')
+  else if (typeof kw === 'string') keywords = kw
+
+  const dateTaken =
+    (parsed.DateTimeOriginal instanceof Date
+      ? parsed.DateTimeOriginal.toISOString()
+      : str(parsed.DateTimeOriginal)) || ''
+
+  return {
+    title,
+    description,
+    creator,
+    copyright,
+    keywords,
+    width: meta.width ?? 0,
+    height: meta.height ?? 0,
+    format: meta.format ?? '',
+    size: stat.size,
+    dateTaken,
+    gpsLat: typeof parsed.latitude === 'number' ? parsed.latitude : null,
+    gpsLon: typeof parsed.longitude === 'number' ? parsed.longitude : null,
+    cameraMake: str(parsed.Make),
+    cameraModel: str(parsed.Model),
+  }
+}
+
+export async function writeMetadata(
+  src: string,
+  outDir: string,
+  opts: WriteMetadataOptions
+): Promise<JobResult> {
+  let outPath = ''
+  try {
+    const ext = path.extname(src).toLowerCase().slice(1)
+    const name = path.basename(src, path.extname(src))
+    const outFormat: OutputFormat = (opts.format as OutputFormat) ?? (ext === 'jpg' ? 'jpeg' : (ext as OutputFormat))
+    const outExt = outFormat === 'jpeg' ? 'jpg' : outFormat
+
+    await fs.mkdir(outDir, { recursive: true })
+
+    const exifIFD0: Record<string, string> = {}
+    if (opts.description) exifIFD0['ImageDescription'] = opts.description
+    if (opts.creator) exifIFD0['Artist'] = opts.creator
+    if (opts.copyright) exifIFD0['Copyright'] = opts.copyright
+
+    let pipeline = sharp(src).withMetadata({
+      exif: Object.keys(exifIFD0).length > 0 ? { IFD0: exifIFD0 } : undefined,
+    })
+
+    if (opts.format && opts.format !== ('original' as string)) {
+      pipeline = applyFormat(pipeline, outFormat)
+    }
+
+    outPath = await resolveOutputPath(src, outDir, name, outExt, 'tagged')
+    await pipeline.toFile(outPath)
+
+    const [origStat, outStat] = await Promise.all([fs.stat(src), fs.stat(outPath)])
+    return { src, outPath, originalSize: origStat.size, outputSize: outStat.size }
+  } catch (err) {
+    return {
+      src,
+      outPath,
+      error: `${String(err)} [src=${src}]`,
+    }
+  }
 }

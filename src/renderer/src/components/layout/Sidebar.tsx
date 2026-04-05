@@ -1,29 +1,88 @@
 import React, { useState } from 'react'
-import { Minimize2, Crop, RefreshCw, Film, LayoutGrid, ChevronsLeft, ChevronsRight } from 'lucide-react'
+import {
+  Minimize2, Crop, RefreshCw, Film, LayoutGrid, Tag, Sparkles,
+  ArrowDownToLine, ChevronsLeft, ChevronsRight, type LucideIcon,
+} from 'lucide-react'
 import { cn } from '../../lib/utils'
 import { useAppStore } from '../../store/useAppStore'
 import type { AppMode } from '../../types'
 
 interface NavItem {
   mode: AppMode
-  icon: React.FC<{ size?: number; strokeWidth?: number }>
+  icon: LucideIcon
   label: string
 }
 
-const NAV_ITEMS: NavItem[] = [
-  { mode: 'compress', icon: Minimize2, label: 'Compress' },
-  { mode: 'resize', icon: Crop, label: 'Resize' },
-  { mode: 'convert', icon: RefreshCw, label: 'Convert' },
-  { mode: 'extract', icon: Film, label: 'Extract' },
-  { mode: 'presets', icon: LayoutGrid, label: 'Presets' },
+const IMAGE_ITEMS: NavItem[] = [
+  { mode: 'compress', icon: Minimize2,       label: 'Compress' },
+  { mode: 'resize',   icon: Crop,            label: 'Resize'   },
+  { mode: 'convert',  icon: RefreshCw,       label: 'Convert'  },
+  { mode: 'presets',  icon: LayoutGrid,      label: 'Presets'  },
+  { mode: 'metadata', icon: Tag,             label: 'Metadata' },
+]
+
+const VIDEO_ITEMS: NavItem[] = [
+  { mode: 'extract',  icon: Film,            label: 'Extract'  },
+  { mode: 'download', icon: ArrowDownToLine, label: 'Download' },
 ]
 
 export const Sidebar: React.FC = () => {
   const { mode, setMode, files } = useAppStore()
   const [expanded, setExpanded] = useState(false)
-  const hasFiles = files.length > 0
+  const hasFiles    = files.length > 0
   const isVideoQueue = hasFiles && files.every((f) => f.isVideo)
   const isImageQueue = hasFiles && files.every((f) => !f.isVideo)
+
+  const renderItem = (item: NavItem, disabled: boolean) => {
+    const active = mode === item.mode
+    const Icon   = item.icon
+    return (
+      <div key={item.mode} className="relative group/item">
+        <button
+          onClick={() => !disabled && setMode(item.mode)}
+          disabled={disabled}
+          className={cn(
+            'relative w-full flex items-center rounded-lg transition-all duration-100',
+            expanded ? 'h-10 px-3 gap-3' : 'h-10 justify-center',
+            disabled
+              ? 'text-text-subtle opacity-35 cursor-not-allowed'
+              : active
+                ? 'text-accent'
+                : 'text-text-muted hover:bg-white/6 hover:text-text'
+          )}
+          style={active ? {
+            background: 'rgba(91, 109, 245, 0.12)',
+            backdropFilter: 'blur(8px)',
+            WebkitBackdropFilter: 'blur(8px)',
+            boxShadow: 'inset 2px 0 0 rgba(91, 109, 245, 0.85)',
+          } : undefined}
+        >
+          <Icon size={18} strokeWidth={active ? 2.25 : 1.75} />
+          {expanded && <span className="text-[13px] font-medium whitespace-nowrap">{item.label}</span>}
+        </button>
+
+        {/* Tooltip when collapsed */}
+        {!expanded && (
+          <div className="absolute left-[calc(100%+6px)] top-1/2 -translate-y-1/2 z-[100] pointer-events-none opacity-0 group-hover/item:opacity-100 transition-opacity duration-100">
+            <div className="glass border text-text text-[12px] px-2.5 py-1.5 rounded-md shadow-md whitespace-nowrap">
+              {disabled
+                ? isVideoQueue ? 'Images only' : 'Videos only'
+                : item.label}
+            </div>
+          </div>
+        )}
+      </div>
+    )
+  }
+
+  const SectionLabel: React.FC<{ label: string }> = ({ label }) =>
+    expanded ? (
+      <p className="text-[10px] font-semibold uppercase tracking-widest text-text-subtle/50 px-3 pt-1 pb-0.5 select-none">
+        {label}
+      </p>
+    ) : (
+      <div className="mx-3 my-1" style={{ height: 1, background: 'rgba(255,255,255,0.07)' }} />
+    )
 
   return (
     <aside
@@ -32,58 +91,24 @@ export const Sidebar: React.FC = () => {
         expanded ? 'w-48' : 'w-16'
       )}
     >
-      <nav className="flex flex-col gap-1 p-2 flex-1 pt-3">
-        {NAV_ITEMS.map((item) => {
-          const Icon = item.icon
-          const active = mode === item.mode
-          const disabled =
-            (isVideoQueue && item.mode !== 'extract') ||
-            (isImageQueue && item.mode === 'extract')
+      <nav className="flex flex-col gap-0.5 p-2 pt-3 flex-1">
+        {/* Home */}
+        {renderItem({ mode: 'home', icon: Sparkles, label: 'Home' }, false)}
 
-          return (
-            <div key={item.mode} className="relative group/item">
-              <button
-                onClick={() => !disabled && setMode(item.mode)}
-                disabled={disabled}
-                className={cn(
-                  'relative w-full flex items-center rounded-lg transition-all duration-100',
-                  expanded ? 'h-10 px-3 gap-3' : 'h-10 justify-center',
-                  disabled
-                    ? 'text-text-subtle opacity-35 cursor-not-allowed'
-                    : active
-                      ? 'text-accent'
-                      : 'text-text-muted hover:bg-white/6 hover:text-text'
-                )}
-                style={active ? {
-                  background: 'rgba(91, 109, 245, 0.12)',
-                  backdropFilter: 'blur(8px)',
-                  WebkitBackdropFilter: 'blur(8px)',
-                  boxShadow: 'inset 2px 0 0 rgba(91, 109, 245, 0.85)',
-                } : undefined}
-              >
-                <Icon
-                  size={18}
-                  strokeWidth={active ? 2.25 : 1.75}
-                />
-                {expanded && (
-                  <span className="text-[13px] font-medium whitespace-nowrap">{item.label}</span>
-                )}
-              </button>
+        {/* Images section */}
+        <SectionLabel label="Images" />
+        {IMAGE_ITEMS.map((item) =>
+          renderItem(item, (isVideoQueue && item.mode !== 'extract') || (isImageQueue && item.mode === 'extract'))
+        )}
 
-              {!expanded && (
-                <div className="absolute left-[calc(100%+6px)] top-1/2 -translate-y-1/2 z-[100] pointer-events-none opacity-0 group-hover/item:opacity-100 transition-opacity duration-100">
-                  <div className="glass border text-text text-[12px] px-2.5 py-1.5 rounded-md shadow-md whitespace-nowrap">
-                    {disabled
-                      ? isVideoQueue ? 'Images only' : 'Videos only'
-                      : item.label}
-                  </div>
-                </div>
-              )}
-            </div>
-          )
-        })}
+        {/* Videos section */}
+        <SectionLabel label="Video" />
+        {VIDEO_ITEMS.map((item) =>
+          renderItem(item, isImageQueue && item.mode === 'extract')
+        )}
       </nav>
 
+      {/* Collapse toggle */}
       <div className="p-2" style={{ borderTop: '1px solid rgba(255,255,255,0.09)' }}>
         <button
           onClick={() => setExpanded((v) => !v)}

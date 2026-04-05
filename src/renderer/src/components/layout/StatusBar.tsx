@@ -24,7 +24,8 @@ export const StatusBar: React.FC = () => {
     .filter(Boolean)
     .join(', ')
 
-  const canProcess = files.length > 0 && !isProcessing && !!outputDir
+  const { mode } = useAppStore()
+  const canProcess = files.length > 0 && !isProcessing && !!outputDir && mode !== 'home'
 
   return (
     <div className="glass flex items-center gap-3 px-4 border-t flex-shrink-0" style={{ height: 52 }}>

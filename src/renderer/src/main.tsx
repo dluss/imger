@@ -27,6 +27,18 @@ declare global {
       extractFrames: (files: string[], opts: Record<string, unknown>, outDir: string) => Promise<unknown[]>
       getVideoThumbnail: (filePath: string) => Promise<string>
       getFileSize: (filePath: string) => Promise<number>
+      detectPlatform: (url: string) => Promise<string>
+      fetchVideoTitle: (url: string) => Promise<string>
+      startDownload: (id: string, url: string, opts: Record<string, unknown>, outDir: string) => Promise<{ outPath: string; title: string; error?: string }>
+      onDownloadProgress: (cb: (e: { id: string; percent: number; speed: string; eta: string }) => void) => () => void
+      onDownloadDone: (cb: (e: { id: string; outPath: string; title: string; error?: string }) => void) => () => void
+      readExif: (filePath: string) => Promise<{
+        title: string; description: string; creator: string; copyright: string
+        keywords: string; width: number; height: number; format: string; size: number
+        dateTaken: string; gpsLat: number | null; gpsLon: number | null
+        cameraMake: string; cameraModel: string
+      }>
+      writeMetadata: (files: string[], opts: Record<string, unknown>, outDir: string) => Promise<unknown[]>
       onProgress: (callback: (event: { index: number; total: number; file: string; percent: number }) => void) => () => void
     }
   }
