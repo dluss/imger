@@ -33,6 +33,20 @@
     background-attachment: fixed;
   }
 
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.22);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  #root {
+    position: relative;
+    z-index: 1;
+  }
+
   ::-webkit-scrollbar {
     width: 5px;
     height: 5px;
@@ -102,7 +116,7 @@
   [role='button']:focus-visible,
   select:focus-visible,
   a:focus-visible {
-    outline: 2px solid rgba(75, 140, 245, 0.5);
+    outline: 2px solid rgba(91, 109, 245, 0.5);
     outline-offset: 2px;
     border-radius: 4px;
   }
@@ -113,8 +127,8 @@
   input[type='search']:focus,
   textarea:focus {
     outline: none;
-    border-color: rgba(75, 140, 245, 0.65) !important;
-    box-shadow: 0 0 0 1px rgba(75, 140, 245, 0.2);
+    border-color: rgba(91, 109, 245, 0.65) !important;
+    box-shadow: 0 0 0 1px rgba(91, 109, 245, 0.2);
   }
 }
 
@@ -148,7 +162,7 @@
   }
 
   .glass-input:focus {
-    border-color: rgba(75, 140, 245, 0.60);
+    border-color: rgba(91, 109, 245, 0.60);
     outline: none;
   }
 }

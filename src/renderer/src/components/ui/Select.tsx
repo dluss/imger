@@ -21,7 +21,7 @@ export const Select: React.FC<SelectProps> = ({ label, options, className, ...pr
           }}
           onMouseEnter={(e) => (e.currentTarget.style.borderColor = 'rgba(255,255,255,0.22)')}
           onMouseLeave={(e) => (e.currentTarget.style.borderColor = 'rgba(255,255,255,0.12)')}
-          onFocus={(e) => (e.currentTarget.style.borderColor = 'rgba(75,140,245,0.6)')}
+          onFocus={(e) => (e.currentTarget.style.borderColor = 'rgba(124,108,246,0.6)')}
           onBlur={(e) => (e.currentTarget.style.borderColor = 'rgba(255,255,255,0.12)')}
           {...props}
         >

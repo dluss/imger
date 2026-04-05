@@ -19,7 +19,8 @@ export const DropZone: React.FC = () => {
 
   // Reset drag state whenever window loses focus (dialogs, alt-tab, etc.)
   useEffect(() => {
-    const reset = () => {
+    const reset = (e?: Event) => {
+      e?.preventDefault()
       dragCounter.current = 0
       setIsDragOver(false)
     }
@@ -137,12 +138,11 @@ export const DropZone: React.FC = () => {
 
   return (
     <div
-      {...getRootProps({
-        onDragEnter: handleDragEnter,
-        onDragLeave: handleDragLeave,
-        onDragOver: handleDragOver,
-        onDrop: handleDrop,
-      })}
+      {...getRootProps()}
+      onDragEnter={handleDragEnter}
+      onDragLeave={handleDragLeave}
+      onDragOver={handleDragOver}
+      onDrop={handleDrop}
       className={cn(
         'flex-1 h-full flex flex-col items-center justify-center',
         outputDir ? 'cursor-pointer' : 'cursor-default'

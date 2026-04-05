@@ -41,6 +41,14 @@ export function createWindow(): BrowserWindow {
     return { action: 'deny' }
   })
 
+  // Prevent Electron from navigating away when files are dragged and dropped
+  win.webContents.on('will-navigate', (event, url) => {
+    const appUrl = isDev
+      ? process.env['ELECTRON_RENDERER_URL'] ?? ''
+      : `file://${join(__dirname, '../renderer/index.html')}`
+    if (!url.startsWith(appUrl)) event.preventDefault()
+  })
+
   const isDev = !app.isPackaged && process.env['NODE_ENV'] !== 'production'
 
   if (isDev && process.env['ELECTRON_RENDERER_URL']) {

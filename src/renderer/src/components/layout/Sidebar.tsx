@@ -55,10 +55,10 @@ export const Sidebar: React.FC = () => {
                       : 'text-text-muted hover:bg-white/6 hover:text-text'
                 )}
                 style={active ? {
-                  background: 'rgba(75, 140, 245, 0.13)',
+                  background: 'rgba(91, 109, 245, 0.12)',
                   backdropFilter: 'blur(8px)',
                   WebkitBackdropFilter: 'blur(8px)',
-                  boxShadow: 'inset 2px 0 0 rgba(75, 140, 245, 0.9), inset 0 1px 0 rgba(75, 140, 245, 0.15)',
+                  boxShadow: 'inset 2px 0 0 rgba(91, 109, 245, 0.85)',
                 } : undefined}
               >
                 <Icon
