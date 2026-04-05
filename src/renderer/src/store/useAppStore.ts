@@ -1,0 +1,148 @@
+import { create } from 'zustand'
+import type {
+  AppMode,
+  FileItem,
+  CompressSettings,
+  ResizeSettings,
+  ConvertSettings,
+  ExtractSettings,
+  PresetSettings,
+} from '../types'
+
+interface AppState {
+  mode: AppMode
+  files: FileItem[]
+  outputDir: string
+  isProcessing: boolean
+  progress: number
+  progressLabel: string
+
+  // Mode settings
+  compressSettings: CompressSettings
+  resizeSettings: ResizeSettings
+  convertSettings: ConvertSettings
+  extractSettings: ExtractSettings
+  presetSettings: PresetSettings
+
+  // Actions
+  setMode: (mode: AppMode) => void
+  addFiles: (items: FileItem[]) => void
+  removeFile: (id: string) => void
+  clearFiles: () => void
+  updateFile: (id: string, update: Partial<FileItem>) => void
+  setOutputDir: (dir: string) => void
+  setIsProcessing: (v: boolean) => void
+  setProgress: (percent: number, label?: string) => void
+  updateCompressSettings: (s: Partial<CompressSettings>) => void
+  updateResizeSettings: (s: Partial<ResizeSettings>) => void
+  updateConvertSettings: (s: Partial<ConvertSettings>) => void
+  updateExtractSettings: (s: Partial<ExtractSettings>) => void
+  updatePresetSettings: (s: Partial<PresetSettings>) => void
+}
+
+export const useAppStore = create<AppState>((set) => ({
+  mode: 'compress',
+  files: [],
+  outputDir: '',
+  isProcessing: false,
+  progress: 0,
+  progressLabel: '',
+
+  compressSettings: { quality: 82, format: 'original' },
+  resizeSettings: {
+    width: undefined,
+    height: undefined,
+    lockAspect: true,
+    fit: 'inside',
+    crop: false,
+    format: 'original',
+  },
+  convertSettings: { targetFormat: 'webp' },
+  extractSettings: { format: 'png', timestamp: '00:00:00.001' },
+  presetSettings: { preset: null, format: 'original' },
+
+  setMode: (mode) =>
+    set((state) => {
+      if (state.mode === mode) return state
+
+      const hasFiles = state.files.length > 0
+      const isVideoQueue = hasFiles && state.files.every((file) => file.isVideo)
+      const isImageQueue = hasFiles && state.files.every((file) => !file.isVideo)
+
+      if (isVideoQueue && mode !== 'extract') return state
+      if (isImageQueue && mode === 'extract') return state
+
+      // Reset processed/errored files back to idle so they're ready for the new mode
+      const files = state.files.map((f) =>
+        f.status === 'done' || f.status === 'error'
+          ? { ...f, status: 'idle' as const, outputPath: undefined, outputSize: undefined, error: undefined }
+          : f
+      )
+
+      return { mode, files, progress: 0, progressLabel: '' }
+    }),
+  addFiles: (items) =>
+    set((s) => {
+      const targetIsVideo = s.files[0]?.isVideo ?? items[0]?.isVideo
+      const acceptedItems = items.filter(
+        (item) =>
+          item.isVideo === targetIsVideo &&
+          !s.files.some((existing) => existing.path === item.path)
+      )
+
+      if (acceptedItems.length === 0) return s
+
+      const nextFiles = [...s.files, ...acceptedItems]
+      const nextMode = targetIsVideo
+        ? 'extract'
+        : s.mode === 'extract'
+          ? 'compress'
+          : s.mode
+
+      return {
+        files: nextFiles,
+        mode: nextMode,
+      }
+    }),
+  removeFile: (id) =>
+    set((s) => {
+      const files = s.files.filter((f) => f.id !== id)
+      const mode =
+        files.length === 0
+          ? s.mode === 'extract'
+            ? 'compress'
+            : s.mode
+          : files.every((file) => file.isVideo)
+            ? 'extract'
+            : s.mode === 'extract'
+              ? 'compress'
+              : s.mode
+
+      return { files, mode }
+    }),
+  clearFiles: () =>
+    set((s) => ({
+      files: [],
+      progress: 0,
+      progressLabel: '',
+      mode: s.mode === 'extract' ? 'compress' : s.mode,
+    })),
+  updateFile: (id, update) =>
+    set((s) => ({
+      files: s.files.map((f) => (f.id === id ? { ...f, ...update } : f)),
+    })),
+  setOutputDir: (outputDir) => set({ outputDir }),
+  setIsProcessing: (isProcessing) => set({ isProcessing }),
+  setProgress: (progress, label) =>
+    set({ progress, progressLabel: label ?? '' }),
+  updateCompressSettings: (s) =>
+    set((st) => ({ compressSettings: { ...st.compressSettings, ...s } })),
+  updateResizeSettings: (s) =>
+    set((st) => ({ resizeSettings: { ...st.resizeSettings, ...s } })),
+  updateConvertSettings: (s) =>
+    set((st) => ({ convertSettings: { ...st.convertSettings, ...s } })),
+  updateExtractSettings: (s) =>
+    set((st) => ({ extractSettings: { ...st.extractSettings, ...s } })),
+  updatePresetSettings: (s) =>
+    set((st) => ({ presetSettings: { ...st.presetSettings, ...s } })),
+}))

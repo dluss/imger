@@ -1,0 +1,63 @@
+appId: com.imger.app
+productName: IMger
+copyright: Copyright © 2024 IMger
+
+directories:
+  buildResources: resources
+  output: dist
+
+files:
+  - out/**/*
+  - '!**/.eslintrc.json'
+  - '!**/node_modules/*/{CHANGELOG.md,README.md,README,readme.md,readme}'
+  - '!**/node_modules/*/{test,__tests__,tests,powered-test,example,examples}'
+  - '!**/node_modules/*.d.ts'
+  - '!**/node_modules/.bin'
+
+extraResources:
+  - from: resources/ico-transparent.png
+    to: ico-transparent.png
+
+asarUnpack:
+  - node_modules/sharp/**
+  - node_modules/@img/**
+  - node_modules/ffmpeg-static/**
+
+win:
+  executableName: IMger
+  target:
+    - target: nsis
+      arch: [x64]
+    - target: portable
+      arch: [x64]
+  icon: resources/ico-transparent.png
+
+nsis:
+  artifactName: IMger-Setup-${version}.${ext}
+  shortcutName: IMger
+  uninstallDisplayName: IMger
+  createDesktopShortcut: always
+  createStartMenuShortcut: true
+
+mac:
+  entitlementsInherit: build/entitlements.mac.plist
+  extendInfo:
+    - NSCameraUsageDescription: Application requests access to the device's camera.
+    - NSMicrophoneUsageDescription: Application requests access to the device's microphone.
+    - NSDocumentsFolderUsageDescription: Application requests access to the user's Documents folder.
+    - NSDownloadsFolderUsageDescription: Application requests access to the user's Downloads folder.
+  target:
+    - target: dmg
+      arch: [x64, arm64]
+  icon: resources/ico-transparent.png
+
+dmg:
+  artifactName: Imger-${version}.${ext}
+
+linux:
+  target:
+    - AppImage
+    - snap
+  maintainer: electronjs.org
+  category: Utility
+  icon: resources/ico-transparent.png

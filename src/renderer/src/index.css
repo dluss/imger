@@ -1,0 +1,154 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+    overflow: hidden;
+    color: #F0F0F0;
+  }
+
+  body {
+    font-family: 'Inter', system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    user-select: none;
+    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+    /* Full-window background */
+    background-image: url('/background.png');
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-attachment: fixed;
+  }
+
+  ::-webkit-scrollbar {
+    width: 5px;
+    height: 5px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.12);
+    border-radius: 3px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 255, 255, 0.2);
+  }
+
+  input[type='range'] {
+    -webkit-appearance: none;
+    appearance: none;
+    background: transparent;
+    cursor: pointer;
+  }
+
+  input[type='range']::-webkit-slider-runnable-track {
+    height: 4px;
+    background: transparent;
+    border-radius: 999px;
+  }
+
+  input[type='range']::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 14px;
+    height: 14px;
+    margin-top: -5px;
+    border-radius: 50%;
+    background: #ffffff;
+    border: none;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+    cursor: grab;
+    transition: transform 0.1s;
+  }
+
+  input[type='range']:hover::-webkit-slider-thumb {
+    transform: scale(1.15);
+  }
+
+  input[type='range']:active::-webkit-slider-thumb {
+    cursor: grabbing;
+    transform: scale(1.1);
+  }
+
+  input[type='number']::-webkit-inner-spin-button,
+  input[type='number']::-webkit-outer-spin-button {
+    opacity: 0.2;
+  }
+
+  /* Suppress outline on all focusable elements by default */
+  :focus {
+    outline: none;
+  }
+
+  /* Keyboard-only focus ring for non-input interactive elements */
+  button:focus-visible,
+  [role='button']:focus-visible,
+  select:focus-visible,
+  a:focus-visible {
+    outline: 2px solid rgba(75, 140, 245, 0.5);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  /* Number/text inputs: blue border on focus, no outline flash */
+  input[type='number']:focus,
+  input[type='text']:focus,
+  input[type='search']:focus,
+  textarea:focus {
+    outline: none;
+    border-color: rgba(75, 140, 245, 0.65) !important;
+    box-shadow: 0 0 0 1px rgba(75, 140, 245, 0.2);
+  }
+}
+
+@layer components {
+  /* Frosted glass — chrome panels (sidebar, titlebar, status, settings) */
+  .glass {
+    background: rgba(10, 13, 20, 0.65);
+    backdrop-filter: blur(48px) saturate(2.2);
+    -webkit-backdrop-filter: blur(48px) saturate(2.2);
+    border-color: rgba(255, 255, 255, 0.09);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  }
+
+  /* Drop card / content areas — lighter tint, same heavy frost */
+  .glass-light {
+    background: rgba(18, 22, 34, 0.52);
+    backdrop-filter: blur(40px) saturate(2.0);
+    -webkit-backdrop-filter: blur(40px) saturate(2.0);
+    border-color: rgba(255, 255, 255, 0.08);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  }
+
+  /* Inputs/controls inside glass panels */
+  .glass-input {
+    background: rgba(255, 255, 255, 0.08);
+    border-color: rgba(255, 255, 255, 0.13);
+  }
+
+  .glass-input:hover {
+    border-color: rgba(255, 255, 255, 0.24);
+  }
+
+  .glass-input:focus {
+    border-color: rgba(75, 140, 245, 0.60);
+    outline: none;
+  }
+}
