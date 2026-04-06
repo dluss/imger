@@ -81,23 +81,31 @@ export function useProcessing() {
           outputDir
         )
       } else if (mode === 'metadata') {
-        const { mode: metaMode, format, quality } = metadataSettings
+        const { mode: metaMode, format, quality, overwriteOriginals, stripExisting } = metadataSettings
         resultFiles = imageFiles
+        const sharedOpts = {
+          format: format === 'original' ? undefined : format,
+          quality,
+          overwrite: overwriteOriginals,
+          clearAll: stripExisting,
+        }
+        const fieldsFromObj = (m: Partial<typeof metadataSettings>) => ({
+          title:       m.title       || undefined,
+          description: m.description || undefined,
+          creator:     m.creator     || undefined,
+          copyright:   m.copyright   || undefined,
+          keywords:    m.keywords    || undefined,
+          dateTaken:   m.dateTaken   || undefined,
+          latitude:    m.latitude    || undefined,
+          longitude:   m.longitude   || undefined,
+          cameraMake:  m.cameraMake  || undefined,
+          cameraModel: m.cameraModel || undefined,
+        })
 
         if (metaMode === 'batch') {
-          // One set of fields applied to all files
-          const { title, description, creator, copyright, keywords } = metadataSettings
           results = await window.api.writeMetadata(
             imageFiles.map((f) => f.path),
-            {
-              title: title || undefined,
-              description: description || undefined,
-              creator: creator || undefined,
-              copyright: copyright || undefined,
-              keywords: keywords || undefined,
-              format: format === 'original' ? undefined : format,
-              quality,
-            },
+            { ...fieldsFromObj(metadataSettings), ...sharedOpts },
             outputDir
           )
         } else {
@@ -108,15 +116,7 @@ export function useProcessing() {
             const fm = fileMetadata[f.id] ?? {}
             const [r] = await window.api.writeMetadata(
               [f.path],
-              {
-                title: fm.title || undefined,
-                description: fm.description || undefined,
-                creator: fm.creator || undefined,
-                copyright: fm.copyright || undefined,
-                keywords: fm.keywords || undefined,
-                format: format === 'original' ? undefined : format,
-                quality,
-              },
+              { ...fieldsFromObj(fm), ...sharedOpts },
               outputDir
             )
             perResults.push(r)

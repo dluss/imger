@@ -122,7 +122,12 @@ const api = {
 
   writeMetadata: (
     files: string[],
-    opts: { title?: string; description?: string; creator?: string; copyright?: string; keywords?: string; format?: string; quality?: number },
+    opts: {
+      title?: string; description?: string; creator?: string; copyright?: string
+      keywords?: string; dateTaken?: string; latitude?: string; longitude?: string
+      cameraMake?: string; cameraModel?: string
+      format?: string; quality?: number; overwrite?: boolean; clearAll?: boolean
+    },
     outDir: string
   ): Promise<unknown[]> => ipcRenderer.invoke('image:writeMetadata', files, opts, outDir),
 

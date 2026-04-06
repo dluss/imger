@@ -30,11 +30,17 @@ export interface MetadataFields {
   creator: string
   copyright: string
   keywords: string
+  dateTaken: string      // ISO date string, e.g. "2024-06-15T14:30:00"
+  latitude: string       // decimal degrees, e.g. "40.7128"
+  longitude: string      // decimal degrees, e.g. "-74.0060"
+  cameraMake: string
+  cameraModel: string
 }
 
 export interface MetadataSettings extends MetadataFields {
   mode: 'batch' | 'perFile'
   overwriteOriginals: boolean
+  stripExisting: boolean  // strip all existing EXIF before writing (vs merge)
   format: 'original' | 'jpg' | 'png' | 'webp' | 'avif'
   quality: number
 }

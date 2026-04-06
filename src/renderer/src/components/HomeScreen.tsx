@@ -1,6 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { motion, useAnimationFrame } from 'framer-motion'
-import { Minimize2, Crop, RefreshCw, Tag } from 'lucide-react'
+import {
+  Minimize2, Crop, RefreshCw, Tag, Film, ArrowDownToLine, LayoutGrid,
+  Wand2, Layers, Sliders, Play, Scissors, Zap, Image, Video,
+  type LucideIcon,
+} from 'lucide-react'
 import iconUrl from '../assets/icon.png'
 
 // ─── Scan ring: pulses outward from center ────────────────────
@@ -105,9 +109,58 @@ const FeatureCard: React.FC<CardProps> = ({ icon, label, preview, x, y, floatY, 
   </motion.div>
 )
 
+// ─── Ambient floating icon particle ──────────────────────────
+const FloatingIconParticle: React.FC<{
+  Icon: LucideIcon
+  x: number
+  y: number
+  size: number
+  opacity: number
+  duration: number
+  floatY: number
+  delay: number
+}> = ({ Icon, x, y, size, opacity, duration, floatY, delay }) => (
+  <motion.div
+    className="absolute pointer-events-none"
+    style={{ left: `${x}%`, top: `${y}%`, color: 'rgba(91,109,245,1)' }}
+    initial={{ opacity: 0 }}
+    animate={{ opacity, y: [0, -floatY, 0] }}
+    transition={{
+      opacity: { duration: 1.4, delay: delay + 0.6 },
+      y: { duration, repeat: Infinity, ease: 'easeInOut', delay },
+    }}
+  >
+    <Icon size={size} strokeWidth={1.5} />
+  </motion.div>
+)
+
+// ─── Particle definitions ─────────────────────────────────────
+const PARTICLES: Array<{
+  Icon: LucideIcon; x: number; y: number; size: number
+  opacity: number; duration: number; floatY: number; delay: number
+}> = [
+  { Icon: Wand2,    x: 7,  y: 13, size: 18, opacity: 0.08, duration: 9.2,  floatY: 12, delay: 0.3 },
+  { Icon: Layers,   x: 85, y: 10, size: 16, opacity: 0.07, duration: 11.1, floatY: 10, delay: 1.0 },
+  { Icon: Sliders,  x: 10, y: 74, size: 20, opacity: 0.08, duration: 8.7,  floatY: 14, delay: 0.8 },
+  { Icon: Play,     x: 78, y: 70, size: 22, opacity: 0.07, duration: 10.3, floatY: 11, delay: 2.0 },
+  { Icon: Scissors, x: 4,  y: 44, size: 16, opacity: 0.07, duration: 12.5, floatY: 9,  delay: 1.5 },
+  { Icon: Zap,      x: 90, y: 34, size: 18, opacity: 0.09, duration: 7.8,  floatY: 13, delay: 0.5 },
+  { Icon: Image,    x: 57, y: 5,  size: 16, opacity: 0.07, duration: 13.2, floatY: 8,  delay: 3.0 },
+  { Icon: Video,    x: 17, y: 88, size: 18, opacity: 0.08, duration: 9.6,  floatY: 12, delay: 2.3 },
+  { Icon: Film,     x: 73, y: 84, size: 16, opacity: 0.07, duration: 11.8, floatY: 10, delay: 1.7 },
+  { Icon: Crop,     x: 38, y: 92, size: 14, opacity: 0.06, duration: 10.0, floatY: 8,  delay: 0.9 },
+  { Icon: Tag,      x: 3,  y: 22, size: 15, opacity: 0.06, duration: 14.1, floatY: 9,  delay: 2.8 },
+  { Icon: RefreshCw,x: 93, y: 60, size: 18, opacity: 0.07, duration: 8.4,  floatY: 11, delay: 4.0 },
+]
+
 // ─── HomeScreen — pure hero presentation ──────────────────────
 export const HomeScreen: React.FC = () => (
   <div className="flex-1 h-full flex flex-col items-center justify-center relative overflow-hidden select-none">
+
+    {/* Ambient icon particles */}
+    {PARTICLES.map((p, i) => (
+      <FloatingIconParticle key={i} {...p} />
+    ))}
 
     {/* Scan rings */}
     <ScanRing radius={108} delay={0} />
@@ -129,30 +182,52 @@ export const HomeScreen: React.FC = () => (
       }}
     />
 
-    {/* Feature cards */}
+    {/* Feature cards — top row */}
     <FeatureCard
       icon={<Minimize2 size={14} strokeWidth={2} />}
       label="Compress"
       preview={<><Counter to={87} suffix="%" /> smaller</>}
-      x={-214} y={-92} floatY={7} floatDuration={4.2} delay={0}
+      x={-252} y={-165} floatY={7} floatDuration={4.2} delay={0}
+    />
+    <FeatureCard
+      icon={<LayoutGrid size={14} strokeWidth={2} />}
+      label="Presets"
+      preview={<CycleText items={['Instagram · Story', 'YouTube · Thumb', 'Twitter · Banner']} interval={1600} />}
+      x={5} y={-208} floatY={8} floatDuration={5.3} delay={0.1}
     />
     <FeatureCard
       icon={<RefreshCw size={14} strokeWidth={2} />}
       label="Convert"
       preview={<CycleText items={['JPEG → WebP', 'PNG → AVIF', 'TIFF → WebP']} />}
-      x={120} y={-102} floatY={9} floatDuration={5.1} delay={0.15}
+      x={155} y={-165} floatY={9} floatDuration={5.1} delay={0.15}
     />
+
+    {/* Feature cards — middle row */}
     <FeatureCard
       icon={<Crop size={14} strokeWidth={2} />}
       label="Resize"
       preview="4K → Full HD"
-      x={-222} y={70} floatY={8} floatDuration={4.8} delay={0.3}
+      x={-298} y={-8} floatY={8} floatDuration={4.8} delay={0.3}
     />
+    <FeatureCard
+      icon={<Film size={14} strokeWidth={2} />}
+      label="Extract"
+      preview={<CycleText items={['MP4 → PNG', 'MOV → JPEG', 'MKV → WebP']} interval={1500} />}
+      x={182} y={-8} floatY={7} floatDuration={4.5} delay={0.2}
+    />
+
+    {/* Feature cards — bottom row */}
     <FeatureCard
       icon={<Tag size={14} strokeWidth={2} />}
       label="Metadata"
       preview={<CycleText items={['Title · Copyright', 'Creator · GPS', 'EXIF · IPTC · XMP']} interval={1800} />}
-      x={112} y={78} floatY={6} floatDuration={5.6} delay={0.45}
+      x={-252} y={162} floatY={6} floatDuration={5.6} delay={0.45}
+    />
+    <FeatureCard
+      icon={<ArrowDownToLine size={14} strokeWidth={2} />}
+      label="Download"
+      preview={<CycleText items={['YouTube · 1080p', 'TikTok · MP4', 'Instagram · Reel']} interval={1600} />}
+      x={108} y={162} floatY={8} floatDuration={4.9} delay={0.35}
     />
 
     {/* Central logo + brand */}

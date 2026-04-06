@@ -41,9 +41,23 @@ export const CompressPanel: React.FC = () => {
         options={FORMAT_OPTIONS}
       />
 
-      <div className="rounded-lg bg-white/6 border border-white/10 p-4 text-[13px] text-text-muted leading-relaxed">
-        <span className="text-text font-medium">TinyPNG-equivalent</span>
-        {' '}— mozjpeg for JPEG with trellis quantization; palette compression for PNG.
+      <div className="rounded-lg bg-white/6 border border-white/10 p-4 flex flex-col gap-2">
+        {[
+          { fmt: 'JPEG', desc: 'Advanced encoding — big size reduction at any quality' },
+          { fmt: 'PNG',  desc: 'Lossless palette optimization — no quality loss' },
+          { fmt: 'WebP', desc: 'Best size-to-quality ratio for photos & graphics' },
+          { fmt: 'AVIF', desc: 'Next-gen codec — smallest files, widest HDR support' },
+        ].map(({ fmt, desc }) => (
+          <div key={fmt} className="flex items-start gap-2.5">
+            <span
+              className="text-[10px] font-bold tracking-wide rounded px-1.5 py-0.5 flex-shrink-0 mt-px w-11 text-center"
+              style={{ background: 'rgba(91,109,245,0.15)', color: 'rgba(160,170,255,0.9)' }}
+            >
+              {fmt}
+            </span>
+            <span className="text-[12px] text-text-muted leading-snug">{desc}</span>
+          </div>
+        ))}
       </div>
     </div>
   )

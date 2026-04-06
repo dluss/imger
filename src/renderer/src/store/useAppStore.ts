@@ -72,7 +72,7 @@ export const useAppStore = create<AppState>((set) => ({
   selectedFileId: null,
   fileMetadata: {},
 
-  compressSettings: { quality: 82, format: 'original' },
+  compressSettings: { quality: 100, format: 'original' },
   resizeSettings: {
     width: undefined,
     height: undefined,
@@ -99,7 +99,13 @@ export const useAppStore = create<AppState>((set) => ({
     creator: '',
     copyright: '',
     keywords: '',
+    dateTaken: '',
+    latitude: '',
+    longitude: '',
+    cameraMake: '',
+    cameraModel: '',
     overwriteOriginals: false,
+    stripExisting: false,
     format: 'original',
     quality: 88,
   },

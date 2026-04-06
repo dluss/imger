@@ -294,8 +294,15 @@ export interface WriteMetadataOptions {
   creator?: string
   copyright?: string
   keywords?: string
+  dateTaken?: string
+  latitude?: string
+  longitude?: string
+  cameraMake?: string
+  cameraModel?: string
   format?: OutputFormat
   quality?: number
+  overwrite?: boolean
+  clearAll?: boolean   // strip all existing EXIF before writing (vs merge)
 }
 
 export async function readExif(src: string): Promise<ExifData> {
@@ -319,6 +326,7 @@ export async function readExif(src: string): Promise<ExifData> {
 
   const title =
     str(parsed.title) ||
+    str(parsed.XPTitle) ||
     str(parsed.ObjectName) ||
     str(parsed.Headline) ||
     ''
@@ -339,7 +347,7 @@ export async function readExif(src: string): Promise<ExifData> {
     ''
 
   let keywords = ''
-  const kw = parsed.subject ?? parsed.Keywords
+  const kw = parsed.subject ?? parsed.Keywords ?? parsed.XPKeywords
   if (Array.isArray(kw)) keywords = kw.join(', ')
   else if (typeof kw === 'string') keywords = kw
 
@@ -366,6 +374,14 @@ export async function readExif(src: string): Promise<ExifData> {
   }
 }
 
+function toGpsRational(decimal: number): string {
+  const abs = Math.abs(decimal)
+  const d = Math.floor(abs)
+  const m = Math.floor((abs - d) * 60)
+  const s = Math.round(((abs - d) * 60 - m) * 60 * 100)
+  return `${d}/1 ${m}/1 ${s}/100`
+}
+
 export async function writeMetadata(
   src: string,
   outDir: string,
@@ -375,28 +391,89 @@ export async function writeMetadata(
   try {
     const ext = path.extname(src).toLowerCase().slice(1)
     const name = path.basename(src, path.extname(src))
-    const outFormat: OutputFormat = (opts.format as OutputFormat) ?? (ext === 'jpg' ? 'jpeg' : (ext as OutputFormat))
+    // When overwriting in-place, always keep the original format/extension
+    const formatOverride = opts.overwrite ? undefined : opts.format
+    const outFormat: OutputFormat = (formatOverride as OutputFormat) ?? (ext === 'jpg' ? 'jpeg' : (ext as OutputFormat))
     const outExt = outFormat === 'jpeg' ? 'jpg' : outFormat
 
-    await fs.mkdir(outDir, { recursive: true })
+    const ifd0: Record<string, string> = {}
+    if (opts.title)       ifd0['XPTitle']          = opts.title
+    if (opts.description) ifd0['ImageDescription'] = opts.description
+    if (opts.creator)     ifd0['Artist']           = opts.creator
+    if (opts.copyright)   ifd0['Copyright']        = opts.copyright
+    if (opts.keywords)    ifd0['XPKeywords']       = opts.keywords
+    if (opts.cameraMake)  ifd0['Make']             = opts.cameraMake
+    if (opts.cameraModel) ifd0['Model']            = opts.cameraModel
 
-    const exifIFD0: Record<string, string> = {}
-    if (opts.description) exifIFD0['ImageDescription'] = opts.description
-    if (opts.creator) exifIFD0['Artist'] = opts.creator
-    if (opts.copyright) exifIFD0['Copyright'] = opts.copyright
+    const exifData: Record<string, Record<string, string>> = { IFD0: ifd0 }
 
-    let pipeline = sharp(src).withMetadata({
-      exif: Object.keys(exifIFD0).length > 0 ? { IFD0: exifIFD0 } : undefined,
-    })
-
-    if (opts.format && opts.format !== ('original' as string)) {
-      pipeline = applyFormat(pipeline, outFormat)
+    // Date taken → IFD2 (ExifIFD) DateTimeOriginal (format: YYYY:MM:DD HH:MM:SS)
+    if (opts.dateTaken) {
+      const d = new Date(opts.dateTaken)
+      if (!isNaN(d.getTime())) {
+        const pad = (n: number) => String(n).padStart(2, '0')
+        const exifDate = `${d.getFullYear()}:${pad(d.getMonth() + 1)}:${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`
+        exifData['IFD2'] = { DateTimeOriginal: exifDate, DateTime: exifDate }
+      }
     }
 
+    // GPS → IFD3 (GPSIFD) decimal degrees → rational DMS
+    if (opts.latitude && opts.longitude) {
+      const lat = parseFloat(opts.latitude)
+      const lon = parseFloat(opts.longitude)
+      if (!isNaN(lat) && !isNaN(lon)) {
+        exifData['IFD3'] = {
+          GPSLatitudeRef:  lat >= 0 ? 'N' : 'S',
+          GPSLatitude:     toGpsRational(lat),
+          GPSLongitudeRef: lon >= 0 ? 'E' : 'W',
+          GPSLongitude:    toGpsRational(lon),
+        }
+      }
+    }
+
+    // clearAll (strip) → withExif replaces all existing EXIF
+    // default (merge) → withExifMerge preserves existing, updates only filled fields
+    let pipeline = opts.clearAll
+      ? sharp(src).withExif(exifData)
+      : sharp(src).withExifMerge(exifData)
+
+    if (formatOverride && formatOverride !== ('original' as string)) {
+      pipeline = applyFormat(pipeline, outFormat)
+    } else {
+      // No format change — re-encode at configured quality to avoid size inflation
+      const q = opts.quality ?? 88
+      switch (outFormat) {
+        case 'jpg':
+        case 'jpeg': pipeline = pipeline.jpeg({ quality: q, mozjpeg: true, progressive: true }); break
+        case 'png':  pipeline = pipeline.png({ compressionLevel: 6 }); break
+        case 'webp': pipeline = pipeline.webp({ lossless: true }); break
+        case 'avif': pipeline = pipeline.avif({ quality: q }); break
+        case 'gif':  pipeline = pipeline.gif(); break
+        case 'tiff': pipeline = pipeline.tiff({ compression: 'lzw' }); break
+      }
+    }
+
+    const origStat = await fs.stat(src)
+
+    if (opts.overwrite) {
+      // Write to temp file then atomically replace the original
+      const tmpPath = path.join(path.dirname(src), `.__imger_tmp_${Date.now()}.${outExt}`)
+      try {
+        await pipeline.toFile(tmpPath)
+        await fs.rename(tmpPath, src)
+      } catch (writeErr) {
+        await fs.unlink(tmpPath).catch(() => {})
+        throw writeErr
+      }
+      const outStat = await fs.stat(src)
+      return { src, outPath: src, originalSize: origStat.size, outputSize: outStat.size }
+    }
+
+    await fs.mkdir(outDir, { recursive: true })
     outPath = await resolveOutputPath(src, outDir, name, outExt, 'tagged')
     await pipeline.toFile(outPath)
 
-    const [origStat, outStat] = await Promise.all([fs.stat(src), fs.stat(outPath)])
+    const outStat = await fs.stat(outPath)
     return { src, outPath, originalSize: origStat.size, outputSize: outStat.size }
   } catch (err) {
     return {
