@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { Download, Link, Loader2, Music, Droplets } from 'lucide-react'
+import { Download, Link, Loader2, Music, Droplets, FolderOpen, ClipboardPaste } from 'lucide-react'
 import { Select } from '../ui/Select'
 import { Toggle } from '../ui/Toggle'
 import { useAppStore } from '../../store/useAppStore'
@@ -36,10 +36,11 @@ const PLATFORM_TEXT: Record<DownloadPlatform, string> = {
 }
 
 export const DownloadPanel: React.FC = () => {
-  const { downloadSettings, updateDownloadSettings, outputDir, addDownload, updateDownload } = useAppStore()
+  const { downloadSettings, updateDownloadSettings, outputDir, setOutputDir, addDownload, updateDownload } = useAppStore()
   const [platform, setPlatform] = useState<DownloadPlatform>('other')
   const [titleLoading, setTitleLoading] = useState(false)
   const [isDownloading, setIsDownloading] = useState(false)
+  const [thumbnailUrl, setThumbnailUrl] = useState('')
   const detectTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const cleanupRef = useRef<Array<() => void>>([])
 
@@ -47,19 +48,22 @@ export const DownloadPanel: React.FC = () => {
   useEffect(() => {
     if (detectTimer.current) clearTimeout(detectTimer.current)
     const url = downloadSettings.url.trim()
-    if (!url) { setPlatform('other'); return }
+    if (!url) { setPlatform('other'); updateDownloadSettings({ customFilename: '' }); return }
+
+    // Clear stale filename immediately so fieldsDisabled kicks in while we fetch
+    updateDownloadSettings({ customFilename: '' })
+    setThumbnailUrl('')
 
     detectTimer.current = setTimeout(async () => {
       try {
         const p = await window.api.detectPlatform(url) as DownloadPlatform
         setPlatform(p)
-        if (!downloadSettings.customFilename) {
-          setTitleLoading(true)
-          const title = await window.api.fetchVideoTitle(url)
-          if (title) updateDownloadSettings({ customFilename: title })
-          setTitleLoading(false)
-        }
-      } catch { /* ignore */ }
+        setTitleLoading(true)
+        const info = await window.api.fetchVideoInfo(url)
+        if (info.title) updateDownloadSettings({ customFilename: info.title })
+        if (info.thumbnail) setThumbnailUrl(info.thumbnail)
+        setTitleLoading(false)
+      } catch { setTitleLoading(false) }
     }, 600)
 
     return () => { if (detectTimer.current) clearTimeout(detectTimer.current) }
@@ -93,6 +97,7 @@ export const DownloadPanel: React.FC = () => {
       url,
       platform,
       title: downloadSettings.customFilename || url,
+      thumbnail: thumbnailUrl || undefined,
       status: 'downloading',
       progress: 0,
       speed: '',
@@ -110,11 +115,18 @@ export const DownloadPanel: React.FC = () => {
       setIsDownloading(false)
       updateDownloadSettings({ url: '', customFilename: '' })
       setPlatform('other')
+      setThumbnailUrl('')
     }
   }
 
+  const handlePickFolder = async () => {
+    const dir = await window.api.selectOutputFolder()
+    if (dir) setOutputDir(dir)
+  }
+
   const isTikTok = platform === 'tiktok'
-  const canDownload = !!downloadSettings.url.trim() && !!outputDir && !isDownloading
+  const fieldsDisabled = isDownloading || (!!downloadSettings.url.trim() && !downloadSettings.customFilename)
+  const canDownload = !!downloadSettings.url.trim() && !!outputDir && !isDownloading && !fieldsDisabled
 
   return (
     <div className="flex flex-col gap-5">
@@ -146,14 +158,27 @@ export const DownloadPanel: React.FC = () => {
             onChange={(e) => updateDownloadSettings({ url: e.target.value })}
             onKeyDown={(e) => e.key === 'Enter' && handleDownload()}
             placeholder="Paste URL here…"
-            className="w-full h-9 pl-8 pr-3 rounded-md text-[13px] text-text"
+            disabled={isDownloading}
+            className="w-full h-9 pl-8 pr-9 rounded-md text-[13px] text-text disabled:opacity-50 disabled:cursor-not-allowed"
             style={{ background: 'rgba(20,25,38,0.75)', border: '1px solid rgba(255,255,255,0.12)' }}
           />
+          <button
+            onClick={async () => {
+              try {
+                const text = await navigator.clipboard.readText()
+                if (text) updateDownloadSettings({ url: text.trim() })
+              } catch { /* clipboard permission denied */ }
+            }}
+            title="Paste from clipboard"
+            className="absolute right-2 top-1/2 -translate-y-1/2 w-5 h-5 flex items-center justify-center rounded text-text-subtle hover:text-text transition-colors"
+          >
+            <ClipboardPaste size={13} />
+          </button>
         </div>
       </div>
 
       {/* Title / filename */}
-      <div className="flex flex-col gap-1.5">
+      <div className={cn('flex flex-col gap-1.5', fieldsDisabled && 'opacity-50')}>
         <div className="flex items-center justify-between">
           <span className="text-[13px] text-text-muted">Filename</span>
           {titleLoading && <Loader2 size={11} className="animate-spin text-accent" />}
@@ -162,8 +187,9 @@ export const DownloadPanel: React.FC = () => {
           type="text"
           value={downloadSettings.customFilename}
           onChange={(e) => updateDownloadSettings({ customFilename: e.target.value })}
-          placeholder="Auto-detected from video"
-          className="w-full h-9 px-3 rounded-md text-[13px] text-text"
+          placeholder={titleLoading ? 'Fetching title…' : 'Auto-detected from video'}
+          disabled={titleLoading}
+          className="w-full h-9 px-3 rounded-md text-[13px] text-text disabled:cursor-not-allowed"
           style={{ background: 'rgba(20,25,38,0.75)', border: '1px solid rgba(255,255,255,0.12)' }}
         />
       </div>
@@ -172,27 +198,32 @@ export const DownloadPanel: React.FC = () => {
 
       {/* Quality — hidden when audio only */}
       {!downloadSettings.audioOnly && (
-        <Select
-          label="Quality"
-          value={downloadSettings.quality}
-          onChange={(e) => updateDownloadSettings({ quality: e.target.value as typeof downloadSettings.quality })}
-          options={QUALITY_OPTIONS}
-        />
+        <div className={cn(fieldsDisabled && 'opacity-50 pointer-events-none')}>
+          <Select
+            label="Quality"
+            value={downloadSettings.quality}
+            onChange={(e) => updateDownloadSettings({ quality: e.target.value as typeof downloadSettings.quality })}
+            options={QUALITY_OPTIONS}
+            disabled={fieldsDisabled}
+          />
+        </div>
       )}
 
       {/* Audio only */}
-      <Toggle
-        label="Audio only"
-        description="Extract audio as MP3"
-        checked={downloadSettings.audioOnly}
-        onChange={(v) => updateDownloadSettings({ audioOnly: v })}
-      />
+      <div className={cn(fieldsDisabled && 'opacity-50 pointer-events-none')}>
+        <Toggle
+          label="Audio only"
+          description="Extract audio as MP3"
+          checked={downloadSettings.audioOnly}
+          onChange={(v) => updateDownloadSettings({ audioOnly: v })}
+        />
+      </div>
 
       {/* No watermark — TikTok only */}
       {isTikTok && (
         <div
-          className={cn('rounded-lg p-3 transition-all')}
-          style={{ background: PLATFORM_COLORS.tiktok, border: `1px solid ${PLATFORM_TEXT.tiktok}30` }}
+          className={cn('rounded-lg p-3 transition-all', fieldsDisabled && 'opacity-50 pointer-events-none')}
+          style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.09)' }}
         >
           <Toggle
             label="No watermark"
@@ -205,17 +236,21 @@ export const DownloadPanel: React.FC = () => {
 
       {/* Download button */}
       <button
-        onClick={handleDownload}
-        disabled={!canDownload}
+        onClick={canDownload ? handleDownload : !outputDir ? handlePickFolder : undefined}
+        disabled={!!outputDir && !canDownload}
         className={cn(
           'w-full h-10 flex items-center justify-center gap-2 rounded-lg text-[14px] font-semibold transition-colors',
           canDownload
             ? 'bg-accent hover:bg-accent-hover text-white cursor-pointer'
-            : 'bg-white/8 text-text-subtle cursor-not-allowed'
+            : !outputDir
+              ? 'bg-accent hover:bg-accent-hover text-white cursor-pointer'
+              : 'bg-white/8 text-text-subtle cursor-not-allowed'
         )}
       >
         {isDownloading ? (
           <><Loader2 size={14} className="animate-spin" /> Downloading…</>
+        ) : !outputDir ? (
+          <><FolderOpen size={14} /> Choose save folder first</>
         ) : downloadSettings.audioOnly ? (
           <><Music size={14} /> Download audio</>
         ) : isTikTok && downloadSettings.noWatermark ? (
@@ -224,12 +259,6 @@ export const DownloadPanel: React.FC = () => {
           <><Download size={14} /> Download video</>
         )}
       </button>
-
-      {!outputDir && (
-        <p className="text-[12px] text-warning text-center">
-          Set an output folder in the status bar first
-        </p>
-      )}
     </div>
   )
 }

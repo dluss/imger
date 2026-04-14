@@ -17,6 +17,7 @@ export interface DownloadItem {
   url: string
   platform: DownloadPlatform
   title: string
+  thumbnail?: string
   status: DownloadStatus
   progress: number
   speed: string

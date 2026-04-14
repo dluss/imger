@@ -15,7 +15,7 @@ import {
   type WriteMetadataOptions,
 } from '../processors/image.processor'
 import { extractFirstFrame, getVideoThumbnail, type FrameOptions } from '../processors/video.processor'
-import { downloadVideo, fetchVideoTitle, detectPlatform, type DownloadOptions } from '../processors/downloader'
+import { downloadVideo, fetchVideoInfo, detectPlatform, type DownloadOptions } from '../processors/downloader'
 
 const IMAGE_EXTS = new Set(['.jpg', '.jpeg', '.png', '.webp', '.avif', '.gif', '.tiff', '.bmp'])
 const VIDEO_EXTS = new Set(['.mp4', '.mov', '.avi', '.mkv', '.webm', '.flv', '.wmv', '.m4v', '.3gp', '.ts', '.mts', '.mpeg', '.mpg'])
@@ -204,7 +204,7 @@ export function registerIpcHandlers(win: BrowserWindow): void {
   // ── Download operations ────────────────────────────────────
   ipcMain.handle('download:detectPlatform', (_e, url: string) => detectPlatform(url))
 
-  ipcMain.handle('download:fetchTitle', (_e, url: string) => fetchVideoTitle(url))
+  ipcMain.handle('download:fetchTitle', (_e, url: string) => fetchVideoInfo(url))
 
   ipcMain.handle(
     'download:start',

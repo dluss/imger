@@ -132,8 +132,8 @@ const BurstParticle: React.FC<{ angle: number; color: string; distance?: number 
 }
 
 // ─── Active Download Card ─────────────────────────────────────
-const ActiveCard: React.FC<{ item: DownloadItem; onRemove: () => void }> = ({
-  item, onRemove,
+const ActiveCard: React.FC<{ item: DownloadItem; onRemove: () => void; outputDir: string }> = ({
+  item, onRemove, outputDir,
 }) => {
   const cardRef = useRef<HTMLDivElement>(null)
   const mouseX = useMotionValue(0)
@@ -178,7 +178,7 @@ const ActiveCard: React.FC<{ item: DownloadItem; onRemove: () => void }> = ({
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.88, y: 24 }}
         transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-        className="relative flex flex-col items-center gap-7 px-14 pt-12 pb-10 rounded-3xl select-none"
+        className="relative flex flex-col items-center gap-7 px-14 pt-12 pb-10 rounded-3xl select-none w-[340px]"
         style={{
           rotateX, rotateY,
           background: 'rgba(10,13,22,0.82)',
@@ -188,14 +188,31 @@ const ActiveCard: React.FC<{ item: DownloadItem; onRemove: () => void }> = ({
           boxShadow: `0 0 80px ${color}18, 0 24px 60px rgba(0,0,0,0.5)`,
         } as React.CSSProperties}
       >
-        {/* Ambient glow */}
+        {/* Thumbnail background — z-0, never overlaps content */}
+        {item.thumbnail && (
+          <div className="pointer-events-none absolute inset-0 rounded-3xl overflow-hidden" style={{ zIndex: 0 }}>
+            <img
+              src={item.thumbnail}
+              className="absolute inset-0 w-full h-full object-cover"
+              style={{ filter: 'blur(28px) saturate(0.5) brightness(0.3)', transform: 'scale(1.15)' }}
+            />
+            <div
+              className="absolute inset-0"
+              style={{
+                background: 'linear-gradient(to bottom, rgba(10,13,22,0.3) 0%, rgba(10,13,22,0.6) 50%, rgba(10,13,22,0.88) 100%)',
+              }}
+            />
+          </div>
+        )}
+
+        {/* Ambient glow — z-0 */}
         <div
           className="pointer-events-none absolute inset-0 rounded-3xl"
-          style={{ background: `radial-gradient(ellipse at 50% 30%, ${color}14 0%, transparent 65%)` }}
+          style={{ zIndex: 0, background: `radial-gradient(ellipse at 50% 30%, ${color}14 0%, transparent 65%)` }}
         />
 
-        {/* Ring + particles container */}
-        <div className="relative" style={{ width: RING, height: RING }}>
+        {/* Ring + particles container — z-10 keeps all content above backgrounds */}
+        <div className="relative" style={{ zIndex: 10, width: RING, height: RING }}>
           <ProgressRing
             progress={item.progress}
             color={color}
@@ -289,78 +306,98 @@ const ActiveCard: React.FC<{ item: DownloadItem; onRemove: () => void }> = ({
         </div>
 
         {/* Title + status */}
-        <div className="flex flex-col items-center gap-1 text-center max-w-[260px]">
-          <p className="text-[14px] font-semibold text-text leading-snug line-clamp-2">
+        <div className="relative flex flex-col items-center gap-1 text-center w-full" style={{ zIndex: 10 }}>
+          <p className="text-[14px] font-semibold text-text leading-snug line-clamp-2 break-all w-full">
             {item.title || item.url}
           </p>
 
-          <AnimatePresence mode="wait">
-            {isDownloading && item.speed ? (
-              <motion.p
-                key="speed"
-                initial={{ opacity: 0, y: 4 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -4 }}
-                className="text-[12px] text-text-muted"
-              >
-                {item.speed}/s
-              </motion.p>
-            ) : isDone && item.outputPath ? (
-              <motion.p
-                key="path"
-                initial={{ opacity: 0, y: 4 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="text-[11px] text-text-subtle font-mono truncate max-w-full"
-              >
-                {item.outputPath.replace(/.*[/\\]/, '')}
-              </motion.p>
-            ) : isError ? (
-              <motion.p
-                key="err"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                className="text-[12px] text-danger leading-snug"
-              >
-                {item.error ?? 'Download failed'}
-              </motion.p>
-            ) : isWaiting ? (
-              <motion.p
-                key="wait"
-                animate={{ opacity: [0.4, 1, 0.4] }}
-                transition={{ duration: 1.8, repeat: Infinity }}
-                className="text-[12px] text-text-subtle"
-              >
-                Preparing…
-              </motion.p>
-            ) : null}
-          </AnimatePresence>
+          {/* Fixed-height slot — prevents card resize between states */}
+          <div className="h-4 flex items-center justify-center w-full overflow-hidden">
+            <AnimatePresence mode="wait">
+              {isDownloading && item.speed ? (
+                <motion.p
+                  key="speed"
+                  initial={{ opacity: 0, y: 4 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -4 }}
+                  className="text-[12px] text-text-muted"
+                >
+                  {item.speed}/s
+                </motion.p>
+              ) : isDone && item.outputPath ? (
+                <motion.p
+                  key="path"
+                  initial={{ opacity: 0, y: 4 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className="text-[11px] text-text-subtle font-mono truncate max-w-full"
+                >
+                  {item.outputPath.replace(/.*[/\\]/, '')}
+                </motion.p>
+              ) : isError ? (
+                <motion.p
+                  key="err"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  className="text-[12px] text-danger"
+                >
+                  {item.error ?? 'Download failed'}
+                </motion.p>
+              ) : isWaiting ? (
+                <motion.p
+                  key="wait"
+                  animate={{ opacity: [0.4, 1, 0.4] }}
+                  transition={{ duration: 1.8, repeat: Infinity }}
+                  className="text-[12px] text-text-subtle"
+                >
+                  Preparing…
+                </motion.p>
+              ) : null}
+            </AnimatePresence>
+          </div>
         </div>
 
         {/* Actions */}
-        <div className="flex items-center gap-3">
-          {isDone && item.outputPath && (
+        <div className="relative flex items-center gap-3" style={{ zIndex: 10 }}>
+          {(isDone || isError) ? (
+            <>
+              {isDone && (item.outputPath || outputDir) && (
+                <button
+                  onClick={() =>
+                    window.api.openOutputFolder(
+                      item.outputPath
+                        ? item.outputPath.replace(/[/\\][^/\\]+$/, '')
+                        : outputDir
+                    )
+                  }
+                  className="flex items-center gap-2 h-9 px-5 rounded-xl text-[13px] font-semibold transition-all hover:opacity-90 whitespace-nowrap"
+                  style={{
+                    background: 'rgba(255,255,255,0.92)',
+                    color: '#0d1117',
+                  }}
+                >
+                  <FolderOpen size={14} />
+                  Open Folder
+                </button>
+              )}
+              <button
+                onClick={onRemove}
+                className="flex items-center gap-2 h-9 px-4 rounded-xl text-[13px] text-text hover:text-white transition-colors whitespace-nowrap"
+                style={{ background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.14)' }}
+              >
+                <X size={13} />
+                Close
+              </button>
+            </>
+          ) : (
             <button
-              onClick={() =>
-                window.api.openOutputFolder(item.outputPath!.replace(/[/\\][^/\\]+$/, ''))
-              }
-              className="flex items-center gap-2 h-9 px-4 rounded-xl text-[13px] font-medium transition-all text-text hover:text-white"
-              style={{
-                background: `${color}20`,
-                border: `1px solid ${color}40`,
-              }}
+              onClick={onRemove}
+              className="flex items-center gap-2 h-9 px-4 rounded-xl text-[13px] text-text hover:text-white transition-colors"
+              style={{ background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.14)' }}
             >
-              <FolderOpen size={14} />
-              Show in folder
+              <X size={13} />
+              Cancel
             </button>
           )}
-          <button
-            onClick={onRemove}
-            className="flex items-center gap-2 h-9 px-4 rounded-xl text-[13px] text-text-subtle hover:text-text transition-colors"
-            style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.08)' }}
-          >
-            {!(isDone || isError) && <X size={13} />}
-            {isDone || isError ? 'Dismiss' : 'Cancel'}
-          </button>
         </div>
       </motion.div>
     </div>
@@ -452,7 +489,7 @@ const EmptyState: React.FC = () => (
 
 // ─── Main View ────────────────────────────────────────────────
 export const DownloadView: React.FC = () => {
-  const { downloads, removeDownload } = useAppStore()
+  const { downloads, removeDownload, outputDir } = useAppStore()
 
   // The active item: prefer currently downloading, else most recent
   const active =
@@ -472,6 +509,7 @@ export const DownloadView: React.FC = () => {
             key={active.id}
             item={active}
             onRemove={() => removeDownload(active.id)}
+            outputDir={outputDir}
           />
         )}
       </AnimatePresence>

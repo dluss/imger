@@ -1,4 +1,4 @@
-import { BrowserWindow, shell, app, nativeImage } from 'electron'
+import { BrowserWindow, shell, app, nativeImage, Menu } from 'electron'
 import { join } from 'path'
 
 export function createWindow(): BrowserWindow {
@@ -34,6 +34,19 @@ export function createWindow(): BrowserWindow {
     const levels = ['log', 'warn', 'error']
     const label = levels[level] ?? `level-${level}`
     console.log(`[renderer:${label}] ${message} (${sourceId}:${line})`)
+  })
+
+  // Native cut/copy/paste context menu for all editable fields
+  win.webContents.on('context-menu', (_event, params) => {
+    if (!params.isEditable) return
+    const menu = Menu.buildFromTemplate([
+      { role: 'cut',   enabled: params.editFlags.canCut   },
+      { role: 'copy',  enabled: params.editFlags.canCopy  },
+      { role: 'paste', enabled: params.editFlags.canPaste },
+      { type: 'separator' },
+      { role: 'selectAll' },
+    ])
+    menu.popup({ window: win })
   })
 
   win.webContents.setWindowOpenHandler(({ url }) => {

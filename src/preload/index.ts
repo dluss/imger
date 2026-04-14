@@ -89,7 +89,7 @@ const api = {
   // Download operations
   detectPlatform: (url: string): Promise<string> =>
     ipcRenderer.invoke('download:detectPlatform', url),
-  fetchVideoTitle: (url: string): Promise<string> =>
+  fetchVideoInfo: (url: string): Promise<{ title: string; thumbnail: string }> =>
     ipcRenderer.invoke('download:fetchTitle', url),
   startDownload: (
     id: string, url: string,

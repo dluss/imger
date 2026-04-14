@@ -18,6 +18,7 @@ export const Select: React.FC<SelectProps> = ({ label, options, className, ...pr
             backdropFilter: 'blur(12px)',
             WebkitBackdropFilter: 'blur(12px)',
             borderColor: 'rgba(255,255,255,0.12)',
+            colorScheme: 'dark',
           }}
           onMouseEnter={(e) => (e.currentTarget.style.borderColor = 'rgba(255,255,255,0.22)')}
           onMouseLeave={(e) => (e.currentTarget.style.borderColor = 'rgba(255,255,255,0.12)')}

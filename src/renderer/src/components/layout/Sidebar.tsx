@@ -22,8 +22,8 @@ const IMAGE_ITEMS: NavItem[] = [
 ]
 
 const VIDEO_ITEMS: NavItem[] = [
-  { mode: 'extract',  icon: Film,            label: 'Extract'  },
-  { mode: 'download', icon: ArrowDownToLine, label: 'Download' },
+  { mode: 'download', icon: ArrowDownToLine, label: 'Download'      },
+  { mode: 'extract',  icon: Film,            label: 'Extract Frame' },
 ]
 
 export const Sidebar: React.FC = () => {

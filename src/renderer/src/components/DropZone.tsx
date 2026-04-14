@@ -1,11 +1,11 @@
 import React, { useCallback, useState, useRef, useEffect } from 'react'
 import { useDropzone } from 'react-dropzone'
 import { Upload, FolderOpen, Files } from 'lucide-react'
-import { cn, createFileItem } from '../lib/utils'
+import { cn, createFileItem, isVideoFile } from '../lib/utils'
 import { useAppStore } from '../store/useAppStore'
 
 export const DropZone: React.FC = () => {
-  const { addFiles, setOutputDir, outputDir } = useAppStore()
+  const { addFiles, setOutputDir, outputDir, mode } = useAppStore()
   const [isDragOver, setIsDragOver] = useState(false)
   const dragCounter = useRef(0)
 
@@ -33,6 +33,15 @@ export const DropZone: React.FC = () => {
       window.removeEventListener('drop', reset)
     }
   }, [])
+
+  const filterPathsByMode = useCallback(
+    (paths: string[]) => {
+      if (mode === 'extract') return paths.filter((p) => isVideoFile(p))
+      if (mode !== 'home' && mode !== 'download') return paths.filter((p) => !isVideoFile(p))
+      return paths
+    },
+    [mode]
+  )
 
   const processDroppedPaths = useCallback(
     async (paths: string[]) => {
@@ -73,10 +82,10 @@ export const DropZone: React.FC = () => {
     async (acceptedFiles: File[]) => {
       dragCounter.current = 0
       setIsDragOver(false)
-      const paths = resolveNativePaths(acceptedFiles)
+      const paths = filterPathsByMode(resolveNativePaths(acceptedFiles))
       if (paths.length > 0) await processDroppedPaths(paths)
     },
-    [processDroppedPaths, resolveNativePaths]
+    [processDroppedPaths, resolveNativePaths, filterPathsByMode]
   )
 
   const { getRootProps, getInputProps } = useDropzone({
@@ -116,7 +125,7 @@ export const DropZone: React.FC = () => {
     if (!outputDir) return
     const files = Array.from(e.dataTransfer.files || [])
     if (files.length === 0) return
-    const paths = resolveNativePaths(files)
+    const paths = filterPathsByMode(resolveNativePaths(files))
     if (paths.length > 0) await processDroppedPaths(paths)
   }
 
@@ -125,8 +134,8 @@ export const DropZone: React.FC = () => {
     if (!selectedOutputDir) return
     const folder = await window.api.selectFolder()
     if (!folder) return
-    const scanned = await window.api.scanFolder(folder)
-    await processDroppedPaths(scanned)
+    const scanned = filterPathsByMode(await window.api.scanFolder(folder))
+    if (scanned.length > 0) await processDroppedPaths(scanned)
   }
 
   const handleBrowseFiles = async () => {
@@ -175,17 +184,16 @@ export const DropZone: React.FC = () => {
               {isDragOver
                 ? 'Release to add files'
                 : outputDir
-                  ? 'Drop files here'
+                  ? mode === 'extract' ? 'Drop videos here' : 'Drop images here'
                   : 'Choose output folder first'}
             </p>
             <p className="text-[13px] text-text-muted leading-relaxed">
               {outputDir
-                ? 'JPG · PNG · WebP · AVIF · GIF · TIFF'
+                ? mode === 'extract'
+                  ? 'MP4 · MOV · AVI · MKV · WebM and more'
+                  : 'JPG · PNG · WebP · AVIF · GIF · TIFF'
                 : 'Set where processed files will be saved'}
             </p>
-            {outputDir && (
-              <p className="text-[12px] text-text-subtle mt-1">MP4 · MOV · AVI · MKV and more</p>
-            )}
           </div>
         </div>
 

@@ -1,6 +1,8 @@
 import { createRequire } from 'module'
 import path from 'path'
 import fs from 'fs/promises'
+import https from 'https'
+import http from 'http'
 import { app } from 'electron'
 
 const require = createRequire(import.meta.url)
@@ -58,12 +60,17 @@ function buildFormatArg(url: string, opts: DownloadOptions): string[] {
     return ['-f', 'download_addr-2/download_addr/bestvideo+bestaudio/best']
   }
 
+  // Always re-encode audio to AAC — Opus inside MP4 is not playable on Windows.
+  // --postprocessor-args forces ffmpeg to transcode audio to AAC during the merge step,
+  // regardless of which audio format yt-dlp selected.
+  const audioFix = ['--postprocessor-args', 'ffmpeg:-c:a aac -b:a 192k', '--merge-output-format', 'mp4']
+
   switch (opts.quality) {
-    case '1080p': return ['-f', 'bestvideo[height<=1080]+bestaudio/best[height<=1080]', '--merge-output-format', 'mp4']
-    case '720p':  return ['-f', 'bestvideo[height<=720]+bestaudio/best[height<=720]',   '--merge-output-format', 'mp4']
-    case '480p':  return ['-f', 'bestvideo[height<=480]+bestaudio/best[height<=480]',   '--merge-output-format', 'mp4']
-    case '360p':  return ['-f', 'bestvideo[height<=360]+bestaudio/best[height<=360]',   '--merge-output-format', 'mp4']
-    default:      return ['-f', 'bestvideo+bestaudio/best', '--merge-output-format', 'mp4']
+    case '1080p': return ['-f', 'bestvideo[height<=1080]+bestaudio/best[height<=1080]/best', ...audioFix]
+    case '720p':  return ['-f', 'bestvideo[height<=720]+bestaudio/best[height<=720]/best',   ...audioFix]
+    case '480p':  return ['-f', 'bestvideo[height<=480]+bestaudio/best[height<=480]/best',   ...audioFix]
+    case '360p':  return ['-f', 'bestvideo[height<=360]+bestaudio/best[height<=360]/best',   ...audioFix]
+    default:      return ['-f', 'bestvideo+bestaudio/best',                                  ...audioFix]
   }
 }
 
@@ -128,12 +135,36 @@ export async function downloadVideo(
   })
 }
 
-export async function fetchVideoTitle(url: string): Promise<string> {
+function fetchAsDataUrl(src: string): Promise<string> {
+  return new Promise((resolve) => {
+    const mod = src.startsWith('https') ? https : http
+    mod.get(src, (res) => {
+      // Follow one redirect (YouTube thumbnails sometimes redirect)
+      if ((res.statusCode === 301 || res.statusCode === 302) && res.headers.location) {
+        fetchAsDataUrl(res.headers.location).then(resolve).catch(() => resolve(''))
+        return
+      }
+      const chunks: Buffer[] = []
+      res.on('data', (c: Buffer) => chunks.push(c))
+      res.on('end', () => {
+        const buf = Buffer.concat(chunks)
+        const mime = (res.headers['content-type'] as string | undefined) ?? 'image/jpeg'
+        resolve(`data:${mime};base64,${buf.toString('base64')}`)
+      })
+      res.on('error', () => resolve(''))
+    }).on('error', () => resolve(''))
+  })
+}
+
+export async function fetchVideoInfo(url: string): Promise<{ title: string; thumbnail: string }> {
   try {
     const ytDlp = await getYtDlp()
     const info = await ytDlp.getVideoInfo(url)
-    return (info?.title as string) ?? ''
+    const title = (info?.title as string) ?? ''
+    const thumbUrl = (info?.thumbnail as string) ?? ''
+    const thumbnail = thumbUrl ? await fetchAsDataUrl(thumbUrl) : ''
+    return { title, thumbnail }
   } catch {
-    return ''
+    return { title: '', thumbnail: '' }
   }
 }

@@ -3,16 +3,43 @@ import { Trash2, CheckCheck, Plus, Upload } from 'lucide-react'
 import { useAppStore } from '../store/useAppStore'
 import { FileQueueItem } from './FileQueueItem'
 import { PreviewPanel } from './PreviewPanel'
-import { createFileItem } from '../lib/utils'
+import { cn, createFileItem, isVideoFile } from '../lib/utils'
 
 export const FileQueue: React.FC = () => {
-  const { files, clearFiles, addFiles, outputDir, setOutputDir, setSelectedFileId } = useAppStore()
+  const { files, clearFiles, addFiles, outputDir, setOutputDir, setSelectedFileId, mode } = useAppStore()
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [isDragOver, setIsDragOver] = useState(false)
+  const [nameFilter, setNameFilter] = useState('')
+  const [typeFilter, setTypeFilter] = useState('all')
+  const [sizeSort, setSizeSort] = useState<'none' | 'asc' | 'desc'>('none')
   const dragCounter = useRef(0)
 
+  const isVideoQueue = files.length > 0 && files.every((f) => f.isVideo)
+  const uniqueExts = [...new Set(files.map((f) => f.ext))].sort()
+
+  const filteredFiles = (() => {
+    const filtered = files.filter((f) => {
+      if (nameFilter && !f.name.toLowerCase().includes(nameFilter.toLowerCase())) return false
+      if (typeFilter !== 'all' && f.ext !== typeFilter) return false
+      return true
+    })
+    if (sizeSort === 'asc') return [...filtered].sort((a, b) => a.size - b.size)
+    if (sizeSort === 'desc') return [...filtered].sort((a, b) => b.size - a.size)
+    return filtered
+  })()
+
+  const hasActiveFilter = nameFilter !== '' || typeFilter !== 'all' || sizeSort !== 'none'
   const selectedFile = files.find((f) => f.id === selectedId) ?? null
   const doneCount = files.filter((f) => f.status === 'done').length
+
+  const filterPathsByMode = useCallback(
+    (paths: string[]) => {
+      if (mode === 'extract') return paths.filter((p) => isVideoFile(p))
+      if (mode !== 'home' && mode !== 'download') return paths.filter((p) => !isVideoFile(p))
+      return paths
+    },
+    [mode]
+  )
 
   const processDroppedPaths = useCallback(async (paths: string[]) => {
     const dir = outputDir
@@ -36,7 +63,7 @@ export const FileQueue: React.FC = () => {
       })
     )
     addFiles(items)
-  }, [addFiles, outputDir, setOutputDir])
+  }, [addFiles, outputDir])
 
   const handleAddMore = async () => {
     if (!outputDir) {
@@ -75,12 +102,13 @@ export const FileQueue: React.FC = () => {
     setIsDragOver(false)
     const droppedFiles = Array.from(e.dataTransfer.files || [])
     if (droppedFiles.length === 0) return
-    const paths = droppedFiles
+    const rawPaths = droppedFiles
       .map((file) => {
         const nativePath = window.api.getPathForFile(file)
         return nativePath || (file as File & { path?: string }).path || ''
       })
       .filter((p) => Boolean(p) && !p.startsWith('./'))
+    const paths = filterPathsByMode(rawPaths)
     if (paths.length > 0) await processDroppedPaths(paths)
   }
 
@@ -95,7 +123,9 @@ export const FileQueue: React.FC = () => {
       {/* Header */}
       <div className="glass flex items-center justify-between px-5 py-3 border-b flex-shrink-0">
         <span className="text-[14px] text-text font-medium">
-          {files.length} file{files.length !== 1 ? 's' : ''}
+          {hasActiveFilter
+            ? `${filteredFiles.length} of ${files.length} files`
+            : `${files.length} file${files.length !== 1 ? 's' : ''}`}
           {doneCount > 0 && (
             <span className="ml-3 text-success text-[13px] font-medium inline-flex items-center gap-1.5">
               <CheckCheck size={13} />
@@ -121,11 +151,54 @@ export const FileQueue: React.FC = () => {
         </div>
       </div>
 
+      {/* Filter bar — images only */}
+      {!isVideoQueue && files.length > 1 && (
+        <div className="glass flex items-center gap-2 px-5 py-2 border-b flex-shrink-0">
+          <input
+            type="text"
+            placeholder="Filter by name…"
+            value={nameFilter}
+            onChange={(e) => setNameFilter(e.target.value)}
+            className="glass-input h-8 px-3 rounded-md text-[12px] text-text border flex-1 min-w-0"
+          />
+          <select
+            value={typeFilter}
+            onChange={(e) => setTypeFilter(e.target.value)}
+            className="glass-input h-8 px-2 rounded-md text-[12px] border cursor-pointer flex-shrink-0"
+            style={{ width: 100 }}
+          >
+            <option value="all">All types</option>
+            {uniqueExts.map((ext) => (
+              <option key={ext} value={ext}>.{ext}</option>
+            ))}
+          </select>
+          <select
+            value={sizeSort}
+            onChange={(e) => setSizeSort(e.target.value as 'none' | 'asc' | 'desc')}
+            className="glass-input h-8 px-2 rounded-md text-[12px] border cursor-pointer flex-shrink-0"
+            style={{ width: 128 }}
+          >
+            <option value="none">Sort by size</option>
+            <option value="asc">Smallest first</option>
+            <option value="desc">Biggest first</option>
+          </select>
+          <button
+            onClick={() => { setNameFilter(''); setTypeFilter('all'); setSizeSort('none') }}
+            className={cn(
+              'h-8 px-3 text-[12px] text-text-muted hover:text-text hover:bg-white/8 transition-colors rounded-md flex-shrink-0',
+              !hasActiveFilter && 'invisible pointer-events-none'
+            )}
+          >
+            Clear
+          </button>
+        </div>
+      )}
+
       <div className="flex flex-1 min-h-0">
         {/* File grid */}
         <div className="flex-1 overflow-y-auto p-5 min-w-0">
           <div className="grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-4">
-            {files.map((file) => (
+            {filteredFiles.map((file) => (
               <FileQueueItem
                 key={file.id}
                 file={file}
