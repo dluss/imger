@@ -2,6 +2,7 @@ import React from 'react'
 import { useAppStore } from '../../store/useAppStore'
 import type { OutputFormat } from '../../types'
 import { cn } from '../../lib/utils'
+import { OutputNamingSection } from '../ui/OutputNamingSection'
 
 const FORMATS: { value: OutputFormat; label: string; desc: string }[] = [
   { value: 'webp', label: 'WebP', desc: 'Best for web' },
@@ -55,6 +56,8 @@ export const ConvertPanel: React.FC = () => {
         <span className="text-text font-medium uppercase">{convertSettings.targetFormat}</span>.
         {' '}Original files are not modified.
       </div>
+
+      <OutputNamingSection />
     </div>
   )
 }

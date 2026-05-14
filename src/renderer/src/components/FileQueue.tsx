@@ -1,5 +1,5 @@
 import React, { useState, useRef, useCallback } from 'react'
-import { Trash2, CheckCheck, Plus, Upload } from 'lucide-react'
+import { Trash2, CheckCheck, Plus, Upload, AlertTriangle } from 'lucide-react'
 import { useAppStore } from '../store/useAppStore'
 import { FileQueueItem } from './FileQueueItem'
 import { PreviewPanel } from './PreviewPanel'
@@ -14,7 +14,6 @@ export const FileQueue: React.FC = () => {
   const [sizeSort, setSizeSort] = useState<'none' | 'asc' | 'desc'>('none')
   const dragCounter = useRef(0)
 
-  const isVideoQueue = files.length > 0 && files.every((f) => f.isVideo)
   const uniqueExts = [...new Set(files.map((f) => f.ext))].sort()
 
   const filteredFiles = (() => {
@@ -35,15 +34,15 @@ export const FileQueue: React.FC = () => {
   const filterPathsByMode = useCallback(
     (paths: string[]) => {
       if (mode === 'extract') return paths.filter((p) => isVideoFile(p))
-      if (mode !== 'home' && mode !== 'download') return paths.filter((p) => !isVideoFile(p))
+      if (mode !== 'home' && mode !== 'download' && mode !== 'rename') {
+        return paths.filter((p) => !isVideoFile(p))
+      }
       return paths
     },
     [mode]
   )
 
   const processDroppedPaths = useCallback(async (paths: string[]) => {
-    const dir = outputDir
-    if (!dir) return  // must choose output folder first
     const items = await Promise.all(
       paths.map(async (p) => {
         const item = createFileItem(p)
@@ -52,6 +51,8 @@ export const FileQueue: React.FC = () => {
             item.preview = await window.api.getImagePreview(p)
             const meta = await window.api.getImageMeta(p)
             item.size = meta.size
+            item.width = meta.width
+            item.height = meta.height
           } catch {}
         } else {
           try {
@@ -63,17 +64,17 @@ export const FileQueue: React.FC = () => {
       })
     )
     addFiles(items)
-  }, [addFiles, outputDir])
+  }, [addFiles])
 
   const handleAddMore = async () => {
-    if (!outputDir) {
-      const dir = await window.api.selectOutputFolder()
-      if (!dir) return
-      setOutputDir(dir)
-    }
     const paths = await window.api.selectFiles()
     if (paths.length === 0) return
     await processDroppedPaths(paths)
+  }
+
+  const handlePickOutput = async () => {
+    const dir = await window.api.selectOutputFolder()
+    if (dir) setOutputDir(dir)
   }
 
   const handleDragEnter = (e: React.DragEvent) => {
@@ -122,15 +123,27 @@ export const FileQueue: React.FC = () => {
     >
       {/* Header */}
       <div className="glass flex items-center justify-between px-5 py-3 border-b flex-shrink-0">
-        <span className="text-[14px] text-text font-medium">
-          {hasActiveFilter
-            ? `${filteredFiles.length} of ${files.length} files`
-            : `${files.length} file${files.length !== 1 ? 's' : ''}`}
+        <span className="text-[14px] text-text font-medium flex items-center gap-3">
+          <span>
+            {hasActiveFilter
+              ? `${filteredFiles.length} of ${files.length} files`
+              : `${files.length} file${files.length !== 1 ? 's' : ''}`}
+          </span>
           {doneCount > 0 && (
-            <span className="ml-3 text-success text-[13px] font-medium inline-flex items-center gap-1.5">
+            <span className="text-success text-[13px] font-medium inline-flex items-center gap-1.5">
               <CheckCheck size={13} />
               {doneCount} done
             </span>
+          )}
+          {!outputDir && mode !== 'rename' && (
+            <button
+              onClick={handlePickOutput}
+              className="inline-flex items-center gap-1.5 text-[12px] font-medium text-warning bg-warning/10 hover:bg-warning/16 border border-warning/30 px-2 py-1 rounded-md transition-colors"
+              title="Pick an output folder before processing"
+            >
+              <AlertTriangle size={11} />
+              Pick output folder
+            </button>
           )}
         </span>
         <div className="flex items-center gap-2">
@@ -151,8 +164,8 @@ export const FileQueue: React.FC = () => {
         </div>
       </div>
 
-      {/* Filter bar — images only */}
-      {!isVideoQueue && files.length > 1 && (
+      {/* Filter bar */}
+      {files.length > 1 && (
         <div className="glass flex items-center gap-2 px-5 py-2 border-b flex-shrink-0">
           <input
             type="text"
@@ -196,7 +209,7 @@ export const FileQueue: React.FC = () => {
 
       <div className="flex flex-1 min-h-0">
         {/* File grid */}
-        <div className="flex-1 overflow-y-auto p-5 min-w-0">
+        <div className="flex-1 overflow-y-auto scroll-stable p-5 min-w-0">
           <div className="grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-4">
             {filteredFiles.map((file) => (
               <FileQueueItem

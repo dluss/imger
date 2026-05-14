@@ -3,6 +3,7 @@ import { Loader2, MousePointerClick, Layers, Eraser } from 'lucide-react'
 import { Select } from '../ui/Select'
 import { Slider } from '../ui/Slider'
 import { Toggle } from '../ui/Toggle'
+import { OutputNamingSection } from '../ui/OutputNamingSection'
 import { useAppStore } from '../../store/useAppStore'
 import type { MetadataFields } from '../../types'
 import { cn } from '../../lib/utils'
@@ -408,6 +409,8 @@ export const MetadataPanel: React.FC = () => {
           unit="%"
         />
       )}
+
+      <OutputNamingSection />
     </div>
   )
 }

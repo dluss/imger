@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
 import {
-  Minimize2, Crop, RefreshCw, Film, LayoutGrid, Tag, Sparkles,
+  Minimize2, Crop, RefreshCw, Film, LayoutGrid, Tag, Sparkles, FilePenLine,
   ArrowDownToLine, ChevronsLeft, ChevronsRight, type LucideIcon,
 } from 'lucide-react'
 import { cn } from '../../lib/utils'
@@ -18,6 +18,7 @@ const IMAGE_ITEMS: NavItem[] = [
   { mode: 'resize',   icon: Crop,            label: 'Resize'   },
   { mode: 'convert',  icon: RefreshCw,       label: 'Convert'  },
   { mode: 'presets',  icon: LayoutGrid,      label: 'Presets'  },
+  { mode: 'rename',   icon: FilePenLine,     label: 'Rename'   },
   { mode: 'metadata', icon: Tag,             label: 'Metadata' },
 ]
 
@@ -27,25 +28,38 @@ const VIDEO_ITEMS: NavItem[] = [
 ]
 
 export const Sidebar: React.FC = () => {
-  const { mode, setMode, files } = useAppStore()
-  const [expanded, setExpanded] = useState(false)
+  const { mode, setMode, files, clearFiles } = useAppStore()
+  const [expanded, setExpanded] = useState(true)
   const hasFiles    = files.length > 0
   const isVideoQueue = hasFiles && files.every((f) => f.isVideo)
   const isImageQueue = hasFiles && files.every((f) => !f.isVideo)
 
+  const handleSwitchWithClear = (target: AppMode) => {
+    clearFiles()
+    setMode(target)
+  }
+
   const renderItem = (item: NavItem, disabled: boolean) => {
     const active = mode === item.mode
     const Icon   = item.icon
+    const conflictMsg = isVideoQueue
+      ? 'Clear video queue to use this'
+      : 'Clear image queue to use this'
     return (
       <div key={item.mode} className="relative group/item">
         <button
-          onClick={() => !disabled && setMode(item.mode)}
-          disabled={disabled}
+          onClick={() => {
+            if (!disabled) {
+              setMode(item.mode)
+            } else if (window.confirm(`${conflictMsg}. Clear queue and switch to ${item.label}?`)) {
+              handleSwitchWithClear(item.mode)
+            }
+          }}
           className={cn(
             'relative w-full flex items-center rounded-lg transition-all duration-100',
             expanded ? 'h-10 px-3 gap-3' : 'h-10 justify-center',
             disabled
-              ? 'text-text-subtle opacity-35 cursor-not-allowed'
+              ? 'text-text-subtle/50 cursor-not-allowed'
               : active
                 ? 'text-accent'
                 : 'text-text-muted hover:bg-white/6 hover:text-text'
@@ -65,9 +79,7 @@ export const Sidebar: React.FC = () => {
         {!expanded && (
           <div className="absolute left-[calc(100%+6px)] top-1/2 -translate-y-1/2 z-[100] pointer-events-none opacity-0 group-hover/item:opacity-100 transition-opacity duration-100">
             <div className="glass border text-text text-[12px] px-2.5 py-1.5 rounded-md shadow-md whitespace-nowrap">
-              {disabled
-                ? isVideoQueue ? 'Images only' : 'Videos only'
-                : item.label}
+              {disabled ? `${item.label} · ${conflictMsg}` : item.label}
             </div>
           </div>
         )}
@@ -97,9 +109,11 @@ export const Sidebar: React.FC = () => {
 
         {/* Images section */}
         <SectionLabel label="Images" />
-        {IMAGE_ITEMS.map((item) =>
-          renderItem(item, (isVideoQueue && item.mode !== 'extract') || (isImageQueue && item.mode === 'extract'))
-        )}
+        {IMAGE_ITEMS.map((item) => {
+          // Rename works on any queue (images or videos) — never disable it.
+          if (item.mode === 'rename') return renderItem(item, false)
+          return renderItem(item, (isVideoQueue && item.mode !== 'extract') || (isImageQueue && item.mode === 'extract'))
+        })}
 
         {/* Videos section */}
         <SectionLabel label="Video" />

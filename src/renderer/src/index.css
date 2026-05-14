@@ -48,22 +48,51 @@
     z-index: 1;
   }
 
-  ::-webkit-scrollbar {
-    width: 5px;
-    height: 5px;
+  /* Firefox: thin + themed colors */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.14) transparent;
   }
 
-  ::-webkit-scrollbar-track {
+  /* WebKit/Chromium */
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-track,
+  ::-webkit-scrollbar-corner {
     background: transparent;
   }
 
   ::-webkit-scrollbar-thumb {
-    background: rgba(255, 255, 255, 0.12);
-    border-radius: 3px;
+    background-color: rgba(255, 255, 255, 0.14);
+    /* Transparent border carves an inset so the thumb appears floating with padding */
+    border: 3px solid transparent;
+    background-clip: padding-box;
+    border-radius: 9999px;
+    min-height: 32px;
   }
 
   ::-webkit-scrollbar-thumb:hover {
-    background: rgba(255, 255, 255, 0.2);
+    background-color: rgba(255, 255, 255, 0.24);
+  }
+
+  ::-webkit-scrollbar-thumb:active {
+    background-color: rgba(91, 109, 245, 0.5);
+  }
+
+  /* Hide the up/down spinner buttons some platforms add */
+  ::-webkit-scrollbar-button {
+    display: none;
+    height: 0;
+    width: 0;
+  }
+
+  /* Reserve scrollbar space so layout doesn't shift when content overflows. */
+  .scroll-stable {
+    scrollbar-gutter: stable;
   }
 
   input[type='range'] {

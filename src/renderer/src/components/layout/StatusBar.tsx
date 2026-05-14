@@ -5,7 +5,7 @@ import { formatBytes } from '../../lib/utils'
 import { useProcessing } from '../../hooks/useProcessing'
 
 export const StatusBar: React.FC = () => {
-  const { files, outputDir, isProcessing, progress, progressLabel, setOutputDir } = useAppStore()
+  const { files, outputDir, isProcessing, progress, progressLabel, setOutputDir, mode: currentMode, renameSettings } = useAppStore()
   const { process } = useProcessing()
 
   const imageFiles = files.filter((f) => !f.isVideo)
@@ -24,8 +24,9 @@ export const StatusBar: React.FC = () => {
     .filter(Boolean)
     .join(', ')
 
-  const { mode } = useAppStore()
-  const canProcess = files.length > 0 && !isProcessing && !!outputDir && mode !== 'home'
+  const mode = currentMode
+  const renameInPlace = mode === 'rename' && renameSettings.target === 'inPlace'
+  const canProcess = files.length > 0 && !isProcessing && mode !== 'home' && (renameInPlace || !!outputDir)
 
   return (
     <div className="glass flex items-center gap-3 px-4 border-t flex-shrink-0" style={{ height: 52 }}>

@@ -1,5 +1,11 @@
 import { useAppStore } from '../store/useAppStore'
-import type { JobResult } from '../types'
+import type { FileItem, JobResult } from '../types'
+import {
+  resolveOutputName,
+  resolveRename,
+  counterForRow,
+  patternUsesDate,
+} from '../lib/renaming'
 
 export function useProcessing() {
   const {
@@ -13,13 +19,47 @@ export function useProcessing() {
     presetSettings,
     metadataSettings,
     fileMetadata,
+    renameSettings,
+    outputNaming,
     setIsProcessing,
     setProgress,
     updateFile,
   } = useAppStore()
 
+  const fetchExifDates = async (subset: FileItem[]): Promise<Record<string, string>> => {
+    const out: Record<string, string> = {}
+    for (const f of subset) {
+      if (f.isVideo) continue
+      try {
+        out[f.path] = await window.api.getExifDate(f.path)
+      } catch {
+        out[f.path] = ''
+      }
+    }
+    return out
+  }
+
+  const buildOutputBasenames = async (subset: FileItem[]): Promise<string[] | undefined> => {
+    if (!outputNaming.enabled) return undefined
+    const dates = patternUsesDate(outputNaming.pattern) ? await fetchExifDates(subset) : {}
+    return subset.map((f, i) =>
+      resolveOutputName(outputNaming, {
+        file: f,
+        index: i + 1,
+        counter: counterForRow(i, outputNaming.counterStart, outputNaming.counterStep),
+        counterPad: outputNaming.counterPad,
+        exifDate: dates[f.path],
+        width: f.width,
+        height: f.height,
+      })
+    )
+  }
+
   const process = async () => {
-    if (!outputDir || files.length === 0) return
+    if (files.length === 0) return
+    // Rename in-place doesn't require an output folder
+    const isRenameInPlace = mode === 'rename' && renameSettings.target === 'inPlace'
+    if (!outputDir && !isRenameInPlace) return
 
     console.warn('[process] start', {
       mode,
@@ -51,27 +91,33 @@ export function useProcessing() {
       if (mode === 'compress') {
         const { format, quality } = compressSettings
         resultFiles = imageFiles
+        const basenames = await buildOutputBasenames(imageFiles)
         results = await window.api.compressImages(
           imageFiles.map((file) => file.path),
           { quality, format: format === 'original' ? undefined : format },
-          outputDir
+          outputDir,
+          basenames
         )
       } else if (mode === 'resize') {
         const { width, height, fit, crop, format, lockAspect } = resizeSettings
         // When proportional mode (locked), always use 'inside' fit so Sharp respects aspect ratio
         const effectiveFit = lockAspect ? 'inside' : fit
         resultFiles = imageFiles
+        const basenames = await buildOutputBasenames(imageFiles)
         results = await window.api.resizeImages(
           imageFiles.map((file) => file.path),
           { width, height, fit: effectiveFit, crop: lockAspect ? false : crop, format: format === 'original' ? undefined : format },
-          outputDir
+          outputDir,
+          basenames
         )
       } else if (mode === 'convert') {
         resultFiles = imageFiles
+        const basenames = await buildOutputBasenames(imageFiles)
         results = await window.api.convertImages(
           imageFiles.map((file) => file.path),
           convertSettings.targetFormat,
-          outputDir
+          outputDir,
+          basenames
         )
       } else if (mode === 'extract') {
         resultFiles = videoFiles
@@ -103,10 +149,12 @@ export function useProcessing() {
         })
 
         if (metaMode === 'batch') {
+          const basenames = await buildOutputBasenames(imageFiles)
           results = await window.api.writeMetadata(
             imageFiles.map((f) => f.path),
             { ...fieldsFromObj(metadataSettings), ...sharedOpts },
-            outputDir
+            outputDir,
+            basenames
           )
         } else {
           // Per-file: process each file individually with its own metadata
@@ -127,6 +175,7 @@ export function useProcessing() {
       } else if (mode === 'presets' && presetSettings.preset) {
         const { preset, format } = presetSettings
         resultFiles = imageFiles
+        const basenames = await buildOutputBasenames(imageFiles)
         results = await window.api.resizeImages(
           imageFiles.map((file) => file.path),
           {
@@ -136,8 +185,31 @@ export function useProcessing() {
             crop: true,
             format: format === 'original' ? undefined : format,
           },
-          outputDir
+          outputDir,
+          basenames
         )
+      } else if (mode === 'rename') {
+        resultFiles = files
+        const inPlace = renameSettings.target === 'inPlace'
+        const dates = patternUsesDate(renameSettings.pattern) ? await fetchExifDates(files) : {}
+        const jobs = files.map((f, i) => {
+          const { name } = resolveRename(
+            renameSettings,
+            {
+              file: f,
+              index: i + 1,
+              counter: counterForRow(i, renameSettings.counterStart, renameSettings.counterStep),
+              counterPad: renameSettings.counterPad,
+              exifDate: dates[f.path],
+              width: f.width,
+              height: f.height,
+            },
+            files.length
+          )
+          const targetName = f.ext ? `${name}.${f.ext}` : name
+          return { src: f.path, targetName }
+        })
+        results = await window.api.renameFiles(jobs, { inPlace, outDir: outputDir })
       }
 
       // Update file statuses based on results

@@ -9,11 +9,14 @@ import {
   getImageMeta,
   readExif,
   writeMetadata,
+  getExifDate,
   type CompressOptions,
   type ResizeOptions,
+  type ConvertOptions,
   type OutputFormat,
   type WriteMetadataOptions,
 } from '../processors/image.processor'
+import { renameFile, type RenameJob, type RenameOptions } from '../processors/rename.processor'
 import { extractFirstFrame, getVideoThumbnail, type FrameOptions } from '../processors/video.processor'
 import { downloadVideo, fetchVideoInfo, detectPlatform, type DownloadOptions } from '../processors/downloader'
 
@@ -103,11 +106,20 @@ export function registerIpcHandlers(win: BrowserWindow): void {
   // ── Image operations ───────────────────────────────────────
   ipcMain.handle(
     'image:compress',
-    async (_e, files: string[], opts: CompressOptions, outDir: string) => {
+    async (
+      _e,
+      files: string[],
+      opts: CompressOptions,
+      outDir: string,
+      perFileBasenames: string[] = []
+    ) => {
       console.log('[image:compress] outDir=%s files=%o opts=%o', outDir, files, opts)
       const results = []
       for (let i = 0; i < files.length; i++) {
-        const r = await compressImage(files[i], outDir, opts)
+        const fileOpts: CompressOptions = perFileBasenames[i]
+          ? { ...opts, outputBasename: perFileBasenames[i] }
+          : opts
+        const r = await compressImage(files[i], outDir, fileOpts)
         console.log('[image:compress] src=%s out=%s error=%s', files[i], r.outPath, r.error ?? '')
         results.push(r)
         win.webContents.send('progress', {
@@ -123,11 +135,20 @@ export function registerIpcHandlers(win: BrowserWindow): void {
 
   ipcMain.handle(
     'image:resize',
-    async (_e, files: string[], opts: ResizeOptions, outDir: string) => {
+    async (
+      _e,
+      files: string[],
+      opts: ResizeOptions,
+      outDir: string,
+      perFileBasenames: string[] = []
+    ) => {
       console.log('[image:resize] outDir=%s files=%o opts=%o', outDir, files, opts)
       const results = []
       for (let i = 0; i < files.length; i++) {
-        const r = await resizeImage(files[i], outDir, opts)
+        const fileOpts: ResizeOptions = perFileBasenames[i]
+          ? { ...opts, outputBasename: perFileBasenames[i] }
+          : opts
+        const r = await resizeImage(files[i], outDir, fileOpts)
         console.log('[image:resize] src=%s out=%s error=%s', files[i], r.outPath, r.error ?? '')
         results.push(r)
         win.webContents.send('progress', {
@@ -143,11 +164,17 @@ export function registerIpcHandlers(win: BrowserWindow): void {
 
   ipcMain.handle(
     'image:convert',
-    async (_e, files: string[], targetFormat: OutputFormat, outDir: string) => {
+    async (
+      _e,
+      files: string[],
+      targetFormat: OutputFormat,
+      outDir: string,
+      perFileOpts: ConvertOptions[] = []
+    ) => {
       console.log('[image:convert] outDir=%s files=%o targetFormat=%s', outDir, files, targetFormat)
       const results = []
       for (let i = 0; i < files.length; i++) {
-        const r = await convertImage(files[i], outDir, targetFormat)
+        const r = await convertImage(files[i], outDir, targetFormat, perFileOpts[i] ?? {})
         console.log('[image:convert] src=%s out=%s error=%s', files[i], r.outPath, r.error ?? '')
         results.push(r)
         win.webContents.send('progress', {
@@ -200,6 +227,26 @@ export function registerIpcHandlers(win: BrowserWindow): void {
 
   // ── Metadata operations ────────────────────────────────────
   ipcMain.handle('image:readExif', (_e, filePath: string) => readExif(filePath))
+  ipcMain.handle('image:exifDate', (_e, filePath: string) => getExifDate(filePath))
+
+  // ── Rename operations ──────────────────────────────────────
+  ipcMain.handle(
+    'rename:files',
+    async (_e, jobs: RenameJob[], opts: RenameOptions) => {
+      const results = []
+      for (let i = 0; i < jobs.length; i++) {
+        const r = await renameFile(jobs[i], opts)
+        results.push(r)
+        win.webContents.send('progress', {
+          index: i + 1,
+          total: jobs.length,
+          file: jobs[i].src,
+          percent: Math.round(((i + 1) / jobs.length) * 100),
+        })
+      }
+      return results
+    }
+  )
 
   // ── Download operations ────────────────────────────────────
   ipcMain.handle('download:detectPlatform', (_e, url: string) => detectPlatform(url))
@@ -219,10 +266,19 @@ export function registerIpcHandlers(win: BrowserWindow): void {
 
   ipcMain.handle(
     'image:writeMetadata',
-    async (_e, files: string[], opts: WriteMetadataOptions, outDir: string) => {
+    async (
+      _e,
+      files: string[],
+      opts: WriteMetadataOptions,
+      outDir: string,
+      perFileBasenames: string[] = []
+    ) => {
       const results = []
       for (let i = 0; i < files.length; i++) {
-        const r = await writeMetadata(files[i], outDir, opts)
+        const fileOpts: WriteMetadataOptions = perFileBasenames[i]
+          ? { ...opts, outputBasename: perFileBasenames[i] }
+          : opts
+        const r = await writeMetadata(files[i], outDir, fileOpts)
         results.push(r)
         win.webContents.send('progress', {
           index: i + 1,

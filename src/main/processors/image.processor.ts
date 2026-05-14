@@ -12,6 +12,7 @@ export type OutputFormat = 'jpg' | 'jpeg' | 'png' | 'webp' | 'avif' | 'gif' | 't
 export interface CompressOptions {
   quality?: number
   format?: OutputFormat
+  outputBasename?: string  // overrides source basename when set
 }
 
 export interface ResizeOptions {
@@ -20,6 +21,7 @@ export interface ResizeOptions {
   fit?: 'contain' | 'cover' | 'fill' | 'inside' | 'outside'
   crop?: boolean
   format?: OutputFormat
+  outputBasename?: string
 }
 
 export interface JobResult {
@@ -39,7 +41,7 @@ export async function compressImage(
   try {
     const extRaw = path.extname(src).toLowerCase().slice(1)
     const ext = extRaw === 'jpg' ? 'jpeg' : extRaw
-    const name = path.basename(src, path.extname(src))
+    const name = opts.outputBasename || path.basename(src, path.extname(src))
     const outFormat: OutputFormat = opts.format ?? (ext as OutputFormat)
     const outExt = outFormat === 'jpeg' ? 'jpg' : outFormat
 
@@ -109,7 +111,7 @@ export async function resizeImage(
   let outPath = ''
   try {
     const ext = path.extname(src)
-    const name = path.basename(src, ext)
+    const name = opts.outputBasename || path.basename(src, ext)
     const outFormat = opts.format
     const outExt = outFormat ? (outFormat === 'jpeg' ? 'jpg' : outFormat) : ext.slice(1)
 
@@ -147,14 +149,19 @@ export async function resizeImage(
   }
 }
 
+export interface ConvertOptions {
+  outputBasename?: string
+}
+
 export async function convertImage(
   src: string,
   outDir: string,
-  targetFormat: OutputFormat
+  targetFormat: OutputFormat,
+  opts: ConvertOptions = {}
 ): Promise<JobResult> {
   let outPath = ''
   try {
-    const name = path.basename(src, path.extname(src))
+    const name = opts.outputBasename || path.basename(src, path.extname(src))
     const outExt = targetFormat === 'jpeg' ? 'jpg' : targetFormat
 
     await fs.mkdir(outDir, { recursive: true })
@@ -252,7 +259,7 @@ async function isSameTarget(src: string, outPath: string): Promise<boolean> {
   return normalizedSrc === normalizedOut
 }
 
-async function createUniquePath(outDir: string, baseName: string, ext: string): Promise<string> {
+export async function createUniquePath(outDir: string, baseName: string, ext: string): Promise<string> {
   let attempt = 0
 
   while (true) {
@@ -303,6 +310,24 @@ export interface WriteMetadataOptions {
   quality?: number
   overwrite?: boolean
   clearAll?: boolean   // strip all existing EXIF before writing (vs merge)
+  outputBasename?: string
+}
+
+export async function getExifDate(src: string): Promise<string> {
+  try {
+    const parsed = (await exifr.parse(src, { tiff: true, xmp: false, iptc: false, icc: false })) ?? {}
+    const d = parsed.DateTimeOriginal
+    if (d instanceof Date) return d.toISOString()
+    if (typeof d === 'string') return d
+  } catch {
+    // ignore
+  }
+  try {
+    const stat = await fs.stat(src)
+    return new Date(stat.mtimeMs).toISOString()
+  } catch {
+    return ''
+  }
 }
 
 export async function readExif(src: string): Promise<ExifData> {
@@ -390,7 +415,7 @@ export async function writeMetadata(
   let outPath = ''
   try {
     const ext = path.extname(src).toLowerCase().slice(1)
-    const name = path.basename(src, path.extname(src))
+    const name = opts.outputBasename || path.basename(src, path.extname(src))
     // When overwriting in-place, always keep the original format/extension
     const formatOverride = opts.overwrite ? undefined : opts.format
     const outFormat: OutputFormat = (formatOverride as OutputFormat) ?? (ext === 'jpg' ? 'jpeg' : (ext as OutputFormat))

@@ -2,10 +2,12 @@ import React, { useEffect, useRef, useState } from 'react'
 import { motion, useAnimationFrame } from 'framer-motion'
 import {
   Minimize2, Crop, RefreshCw, Tag, Film, ArrowDownToLine, LayoutGrid,
-  Wand2, Layers, Sliders, Play, Scissors, Zap, Image, Video,
+  Wand2, Layers, Sliders, Play, Scissors, Zap, Image, Video, Files,
   type LucideIcon,
 } from 'lucide-react'
 import iconUrl from '../assets/icon.png'
+import { useAppStore } from '../store/useAppStore'
+import { createFileItem } from '../lib/utils'
 
 // ─── Scan ring: pulses outward from center ────────────────────
 const ScanRing: React.FC<{ delay: number; radius: number }> = ({ delay, radius }) => (
@@ -154,7 +156,37 @@ const PARTICLES: Array<{
 ]
 
 // ─── HomeScreen — pure hero presentation ──────────────────────
-export const HomeScreen: React.FC = () => (
+export const HomeScreen: React.FC = () => {
+  const { addFiles, setMode } = useAppStore()
+
+  const handleBrowse = async () => {
+    const paths = await window.api.selectFiles()
+    if (paths.length === 0) return
+    const items = await Promise.all(
+      paths.map(async (p) => {
+        const item = createFileItem(p)
+        try {
+          if (!item.isVideo) {
+            item.preview = await window.api.getImagePreview(p)
+            const meta = await window.api.getImageMeta(p)
+            item.size = meta.size
+            item.width = meta.width
+            item.height = meta.height
+          } else {
+            item.preview = await window.api.getVideoThumbnail(p)
+            item.size = await window.api.getFileSize(p)
+          }
+        } catch {}
+        return item
+      })
+    )
+    // Switch to a sensible default mode based on what was added
+    const firstVideo = items[0]?.isVideo
+    setMode(firstVideo ? 'extract' : 'compress')
+    addFiles(items)
+  }
+
+  return (
   <div className="flex-1 h-full flex flex-col items-center justify-center relative overflow-hidden select-none">
 
     {/* Ambient icon particles */}
@@ -276,14 +308,22 @@ export const HomeScreen: React.FC = () => (
       </div>
     </motion.div>
 
-    {/* Subtle CTA at bottom */}
-    <motion.p
-      className="absolute bottom-10 text-[12px] text-text-subtle"
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
+    {/* CTA at bottom */}
+    <motion.div
+      className="absolute bottom-10 flex flex-col items-center gap-2 z-20"
+      initial={{ opacity: 0, y: 6 }}
+      animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.6, delay: 1.2 }}
     >
-      Choose a tool from the sidebar to get started
-    </motion.p>
+      <button
+        onClick={handleBrowse}
+        className="flex items-center gap-2 h-10 px-5 rounded-lg bg-accent hover:bg-accent-hover text-white text-[13px] font-semibold transition-colors"
+      >
+        <Files size={14} strokeWidth={2} />
+        Browse files
+      </button>
+      <p className="text-[11px] text-text-subtle">or pick a tool from the sidebar</p>
+    </motion.div>
   </div>
-)
+  )
+}

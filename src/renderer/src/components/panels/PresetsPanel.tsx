@@ -5,6 +5,7 @@ import { useAppStore } from '../../store/useAppStore'
 import { cn } from '../../lib/utils'
 import type { Preset, OutputFormat } from '../../types'
 import { Select } from '../ui/Select'
+import { OutputNamingSection } from '../ui/OutputNamingSection'
 
 const FORMAT_OPTIONS = [
   { value: 'original', label: 'Keep original' },
@@ -116,6 +117,8 @@ export const PresetsPanel: React.FC = () => {
           )
         })}
       </div>
+
+      <OutputNamingSection />
     </div>
   )
 }

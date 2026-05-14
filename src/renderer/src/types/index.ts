@@ -1,4 +1,64 @@
-export type AppMode = 'home' | 'compress' | 'resize' | 'convert' | 'extract' | 'presets' | 'metadata' | 'download'
+export type AppMode = 'home' | 'compress' | 'resize' | 'convert' | 'extract' | 'presets' | 'metadata' | 'rename' | 'download'
+
+export type RenameCaseTransform = 'none' | 'lower' | 'upper' | 'title'
+export type RenameTarget = 'inPlace' | 'copy'
+export type RenameMode = 'simple' | 'advanced'
+
+export interface RenameCleanup {
+  stripCameraPrefix: boolean   // IMG_1234, DSC_, PXL_, Screenshot_, VID_, etc.
+  separatorsToSpaces: boolean  // "_" and "." between words → " "
+  collapseSpaces: boolean      // multiple spaces → one
+  stripDuplicateMarks: boolean // "(1)", " - Copy", " copy 2" tails
+  trimEdges: boolean           // whitespace and dots from start/end
+}
+
+export interface OutputNamingSettings {
+  enabled: boolean
+  pattern: string         // e.g. "{name}", supports tokens
+  prefix: string
+  suffix: string
+  counterStart: number
+  counterStep: number
+  counterPad: number      // e.g. 3 → 001
+}
+
+export interface RenameSettings {
+  // shared
+  mode: RenameMode
+  target: RenameTarget
+
+  // simple-mode
+  simpleBaseName: string       // empty = keep source name; non-empty = "{base} 001, 002…"
+  simpleStart: number
+  cleanup: RenameCleanup
+
+  // shared cosmetics (apply in both modes)
+  caseTransform: RenameCaseTransform
+  prefix: string
+  suffix: string
+
+  // advanced-mode
+  pattern: string
+  find: string
+  replace: string
+  useRegex: boolean
+  counterStart: number
+  counterStep: number
+  counterPad: number
+  trim: boolean
+}
+
+export interface RenameJob {
+  src: string
+  targetName: string  // basename WITH extension
+}
+
+export interface RenameJobResult {
+  src: string
+  outPath: string
+  error?: string
+  skipped?: boolean
+}
 
 export type DownloadPlatform = 'youtube' | 'tiktok' | 'instagram' | 'other'
 export type DownloadQuality = 'best' | '1080p' | '720p' | '480p' | '360p' | 'audio'
@@ -57,6 +117,8 @@ export interface FileItem {
   ext: string
   isVideo: boolean
   size: number
+  width?: number
+  height?: number
   preview?: string
   status: FileStatus
   outputPath?: string

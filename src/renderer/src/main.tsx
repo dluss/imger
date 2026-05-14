@@ -19,9 +19,9 @@ declare global {
       isVideo: (filePath: string) => Promise<boolean>
       getPathForFile: (file: File) => string
       openOutputFolder: (folderPath: string) => Promise<string>
-      compressImages: (files: string[], opts: Record<string, unknown>, outDir: string) => Promise<unknown[]>
-      resizeImages: (files: string[], opts: Record<string, unknown>, outDir: string) => Promise<unknown[]>
-      convertImages: (files: string[], targetFormat: string, outDir: string) => Promise<unknown[]>
+      compressImages: (files: string[], opts: Record<string, unknown>, outDir: string, perFileBasenames?: string[]) => Promise<unknown[]>
+      resizeImages: (files: string[], opts: Record<string, unknown>, outDir: string, perFileBasenames?: string[]) => Promise<unknown[]>
+      convertImages: (files: string[], targetFormat: string, outDir: string, perFileBasenames?: string[]) => Promise<unknown[]>
       getImagePreview: (filePath: string) => Promise<string>
       getImageMeta: (filePath: string) => Promise<{ width: number; height: number; format: string; size: number }>
       extractFrames: (files: string[], opts: Record<string, unknown>, outDir: string) => Promise<unknown[]>
@@ -38,7 +38,12 @@ declare global {
         dateTaken: string; gpsLat: number | null; gpsLon: number | null
         cameraMake: string; cameraModel: string
       }>
-      writeMetadata: (files: string[], opts: Record<string, unknown>, outDir: string) => Promise<unknown[]>
+      writeMetadata: (files: string[], opts: Record<string, unknown>, outDir: string, perFileBasenames?: string[]) => Promise<unknown[]>
+      getExifDate: (filePath: string) => Promise<string>
+      renameFiles: (
+        jobs: { src: string; targetName: string }[],
+        opts: { inPlace: boolean; outDir: string }
+      ) => Promise<{ src: string; outPath: string; error?: string; skipped?: boolean }[]>
       onProgress: (callback: (event: { index: number; total: number; file: string; percent: number }) => void) => () => void
     }
   }

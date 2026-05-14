@@ -11,6 +11,8 @@ import type {
   MetadataFields,
   DownloadSettings,
   DownloadItem,
+  RenameSettings,
+  OutputNamingSettings,
 } from '../types'
 
 interface AppState {
@@ -35,6 +37,10 @@ interface AppState {
   // Per-file metadata overrides (used in 'perFile' metadata mode)
   fileMetadata: Record<string, Partial<MetadataFields>>
 
+  // Rename
+  renameSettings: RenameSettings
+  outputNaming: OutputNamingSettings
+
   // Download
   downloadSettings: DownloadSettings
   downloads: DownloadItem[]
@@ -56,6 +62,8 @@ interface AppState {
   updatePresetSettings: (s: Partial<PresetSettings>) => void
   updateMetadataSettings: (s: Partial<MetadataSettings>) => void
   setFileMetadata: (id: string, m: Partial<MetadataFields>) => void
+  updateRenameSettings: (s: Partial<RenameSettings>) => void
+  updateOutputNaming: (s: Partial<OutputNamingSettings>) => void
   updateDownloadSettings: (s: Partial<DownloadSettings>) => void
   addDownload: (item: DownloadItem) => void
   updateDownload: (id: string, patch: Partial<DownloadItem>) => void
@@ -84,6 +92,39 @@ export const useAppStore = create<AppState>((set) => ({
   convertSettings: { targetFormat: 'webp' },
   extractSettings: { format: 'png', timestamp: '00:00:00.001' },
   presetSettings: { preset: null, format: 'original' },
+  renameSettings: {
+    mode: 'simple',
+    target: 'copy',
+    simpleBaseName: '',
+    simpleStart: 1,
+    cleanup: {
+      stripCameraPrefix: false,
+      separatorsToSpaces: false,
+      collapseSpaces: false,
+      stripDuplicateMarks: false,
+      trimEdges: false,
+    },
+    caseTransform: 'none',
+    prefix: '',
+    suffix: '',
+    pattern: '{name}',
+    find: '',
+    replace: '',
+    useRegex: false,
+    counterStart: 1,
+    counterStep: 1,
+    counterPad: 3,
+    trim: true,
+  },
+  outputNaming: {
+    enabled: false,
+    pattern: '{name}',
+    prefix: '',
+    suffix: '',
+    counterStart: 1,
+    counterStep: 1,
+    counterPad: 3,
+  },
   downloadSettings: {
     url: '',
     quality: 'best',
@@ -117,6 +158,11 @@ export const useAppStore = create<AppState>((set) => ({
       // Home is always accessible — just switch without touching files
       if (mode === 'home') return { mode, progress: 0, progressLabel: '' }
 
+      // Rename and Download have no queue-kind constraint
+      if (mode === 'rename' || mode === 'download') {
+        return { mode, progress: 0, progressLabel: '' }
+      }
+
       const hasFiles = state.files.length > 0
       const isVideoQueue = hasFiles && state.files.every((file) => file.isVideo)
       const isImageQueue = hasFiles && state.files.every((file) => !file.isVideo)
@@ -124,13 +170,9 @@ export const useAppStore = create<AppState>((set) => ({
       if (isVideoQueue && mode !== 'extract') return state
       if (isImageQueue && mode === 'extract') return state
 
-      const files = state.files.map((f) =>
-        f.status === 'done' || f.status === 'error'
-          ? { ...f, status: 'idle' as const, outputPath: undefined, outputSize: undefined, error: undefined }
-          : f
-      )
-
-      return { mode, files, progress: 0, progressLabel: '' }
+      // A3: preserve `done` / `error` state across mode switches so users don't lose
+      // outputPath info when peeking another tool. Re-running Process restarts them.
+      return { mode, progress: 0, progressLabel: '' }
     }),
   addFiles: (items) =>
     set((s) => {
@@ -205,6 +247,10 @@ export const useAppStore = create<AppState>((set) => ({
     set((st) => ({
       fileMetadata: { ...st.fileMetadata, [id]: { ...st.fileMetadata[id], ...m } },
     })),
+  updateRenameSettings: (s) =>
+    set((st) => ({ renameSettings: { ...st.renameSettings, ...s } })),
+  updateOutputNaming: (s) =>
+    set((st) => ({ outputNaming: { ...st.outputNaming, ...s } })),
   updateDownloadSettings: (s) =>
     set((st) => ({ downloadSettings: { ...st.downloadSettings, ...s } })),
   addDownload: (item) =>

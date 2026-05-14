@@ -1,6 +1,7 @@
 import React from 'react'
 import { Slider } from '../ui/Slider'
 import { Select } from '../ui/Select'
+import { OutputNamingSection } from '../ui/OutputNamingSection'
 import { useAppStore } from '../../store/useAppStore'
 
 const FORMAT_OPTIONS = [
@@ -40,6 +41,8 @@ export const CompressPanel: React.FC = () => {
         }
         options={FORMAT_OPTIONS}
       />
+
+      <OutputNamingSection />
 
       <div className="rounded-lg bg-white/6 border border-white/10 p-4 flex flex-col gap-2">
         {[

@@ -51,20 +51,30 @@ const api = {
   compressImages: (
     files: string[],
     opts: CompressOptions,
-    outDir: string
-  ): Promise<unknown[]> => ipcRenderer.invoke('image:compress', files, opts, outDir),
+    outDir: string,
+    perFileBasenames?: string[]
+  ): Promise<unknown[]> => ipcRenderer.invoke('image:compress', files, opts, outDir, perFileBasenames),
 
   resizeImages: (
     files: string[],
     opts: ResizeOptions,
-    outDir: string
-  ): Promise<unknown[]> => ipcRenderer.invoke('image:resize', files, opts, outDir),
+    outDir: string,
+    perFileBasenames?: string[]
+  ): Promise<unknown[]> => ipcRenderer.invoke('image:resize', files, opts, outDir, perFileBasenames),
 
   convertImages: (
     files: string[],
     targetFormat: string,
-    outDir: string
-  ): Promise<unknown[]> => ipcRenderer.invoke('image:convert', files, targetFormat, outDir),
+    outDir: string,
+    perFileBasenames?: string[]
+  ): Promise<unknown[]> =>
+    ipcRenderer.invoke(
+      'image:convert',
+      files,
+      targetFormat,
+      outDir,
+      (perFileBasenames ?? []).map((b) => ({ outputBasename: b }))
+    ),
 
   getImagePreview: (filePath: string): Promise<string> =>
     ipcRenderer.invoke('image:preview', filePath),
@@ -128,8 +138,19 @@ const api = {
       cameraMake?: string; cameraModel?: string
       format?: string; quality?: number; overwrite?: boolean; clearAll?: boolean
     },
-    outDir: string
-  ): Promise<unknown[]> => ipcRenderer.invoke('image:writeMetadata', files, opts, outDir),
+    outDir: string,
+    perFileBasenames?: string[]
+  ): Promise<unknown[]> =>
+    ipcRenderer.invoke('image:writeMetadata', files, opts, outDir, perFileBasenames),
+
+  getExifDate: (filePath: string): Promise<string> =>
+    ipcRenderer.invoke('image:exifDate', filePath),
+
+  renameFiles: (
+    jobs: { src: string; targetName: string }[],
+    opts: { inPlace: boolean; outDir: string }
+  ): Promise<{ src: string; outPath: string; error?: string; skipped?: boolean }[]> =>
+    ipcRenderer.invoke('rename:files', jobs, opts),
 
   // Progress events
   onProgress: (callback: (event: ProgressEvent) => void): (() => void) => {

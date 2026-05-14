@@ -2,6 +2,7 @@ import React from 'react'
 import { Lock, Unlock, Info } from 'lucide-react'
 import { Select } from '../ui/Select'
 import { Toggle } from '../ui/Toggle'
+import { OutputNamingSection } from '../ui/OutputNamingSection'
 import { useAppStore } from '../../store/useAppStore'
 import { cn } from '../../lib/utils'
 
@@ -186,6 +187,8 @@ export const ResizePanel: React.FC = () => {
         onChange={(e) => updateResizeSettings({ format: e.target.value as typeof resizeSettings.format })}
         options={FORMAT_OPTIONS}
       />
+
+      <OutputNamingSection />
     </div>
   )
 }
