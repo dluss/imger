@@ -25,7 +25,7 @@ jobs:
             artifact_glob: |
               dist/*.exe
               dist/*.exe.blockmap
-          - os: macos-13
+          - os: macos-15-intel
             name: macOS
             script: dist:mac
             artifact_glob: |
