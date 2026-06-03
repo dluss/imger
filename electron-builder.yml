@@ -52,7 +52,7 @@ mac:
   icon: resources/ico-transparent.png
 
 dmg:
-  artifactName: IMGer-${version}.${ext}
+  artifactName: IMGer-${version}-${arch}.${ext}
 
 linux:
   target:
