@@ -19,13 +19,13 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: windows-latest
+          - os: windows-2022
             name: Windows
             script: dist:win
             artifact_glob: |
               dist/*.exe
               dist/*.exe.blockmap
-          - os: macos-latest
+          - os: macos-13
             name: macOS
             script: dist:mac
             artifact_glob: |
