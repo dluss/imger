@@ -48,7 +48,6 @@ mac:
     - NSDownloadsFolderUsageDescription: Application requests access to the user's Downloads folder.
   target:
     - target: dmg
-      arch: [x64, arm64]
   icon: resources/ico-transparent.png
 
 dmg:

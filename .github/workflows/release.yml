@@ -26,8 +26,15 @@ jobs:
               dist/*.exe
               dist/*.exe.blockmap
           - os: macos-15-intel
-            name: macOS
-            script: dist:mac
+            name: macOS-x64
+            script: dist:mac:x64
+            artifact_glob: |
+              dist/*.dmg
+              dist/*.dmg.blockmap
+              dist/*.zip
+          - os: macos-15
+            name: macOS-arm64
+            script: dist:mac:arm64
             artifact_glob: |
               dist/*.dmg
               dist/*.dmg.blockmap
