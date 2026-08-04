@@ -16,8 +16,7 @@ const FORMAT_OPTIONS = [
   { value: 'avif', label: 'AVIF' },
 ]
 
-const inputClass = 'w-full rounded-md text-[13px] px-3 text-text transition-all resize-none'
-const inputStyle = { background: 'rgba(20,20,23,0.76)', border: '1px solid rgba(255,255,255,0.12)' }
+const inputClass = 'control-surface w-full rounded-md border text-[13px] px-3 text-text transition-colors resize-none'
 
 // ─── Field wrapper ────────────────────────────────────────────
 const Field: React.FC<{ label: string; hint?: string; children: React.ReactNode }> = ({
@@ -38,7 +37,7 @@ const SectionLabel: React.FC<{ children: React.ReactNode }> = ({ children }) => 
     <span className="text-[10px] font-semibold uppercase tracking-wider text-text-subtle/60 whitespace-nowrap">
       {children}
     </span>
-    <div className="flex-1 h-px" style={{ background: 'rgba(255,255,255,0.06)' }} />
+    <div className="flex-1 h-px bg-border/8" />
   </div>
 )
 
@@ -65,7 +64,6 @@ const FieldsForm: React.FC<{
         onChange={(e) => onChange({ title: e.target.value })}
         placeholder="e.g. Sunset over the ocean"
         className={`${inputClass} h-9`}
-        style={inputStyle}
       />
     </Field>
 
@@ -76,7 +74,6 @@ const FieldsForm: React.FC<{
         placeholder="Brief description of the image content"
         rows={3}
         className={`${inputClass} py-2 leading-relaxed`}
-        style={inputStyle}
       />
     </Field>
 
@@ -87,7 +84,6 @@ const FieldsForm: React.FC<{
         onChange={(e) => onChange({ creator: e.target.value })}
         placeholder="e.g. Jane Smith"
         className={`${inputClass} h-9`}
-        style={inputStyle}
       />
     </Field>
 
@@ -98,7 +94,6 @@ const FieldsForm: React.FC<{
         onChange={(e) => onChange({ copyright: e.target.value })}
         placeholder="e.g. © 2025 Jane Smith"
         className={`${inputClass} h-9`}
-        style={inputStyle}
       />
     </Field>
 
@@ -109,7 +104,6 @@ const FieldsForm: React.FC<{
         onChange={(e) => onChange({ keywords: e.target.value })}
         placeholder="e.g. nature, landscape, sunset"
         className={`${inputClass} h-9`}
-        style={inputStyle}
       />
     </Field>
 
@@ -121,7 +115,6 @@ const FieldsForm: React.FC<{
         value={values.dateTaken ? values.dateTaken.slice(0, 16) : ''}
         onChange={(e) => onChange({ dateTaken: e.target.value ? new Date(e.target.value).toISOString() : '' })}
         className={`${inputClass} h-9`}
-        style={{ ...inputStyle, colorScheme: 'dark' }}
       />
     </Field>
 
@@ -134,7 +127,6 @@ const FieldsForm: React.FC<{
           onChange={(e) => onChange({ latitude: e.target.value })}
           placeholder="e.g. 40.7128"
           className={`${inputClass} h-9`}
-          style={inputStyle}
         />
       </Field>
       <Field label="Longitude">
@@ -145,7 +137,6 @@ const FieldsForm: React.FC<{
           onChange={(e) => onChange({ longitude: e.target.value })}
           placeholder="e.g. -74.006"
           className={`${inputClass} h-9`}
-          style={inputStyle}
         />
       </Field>
     </div>
@@ -160,7 +151,6 @@ const FieldsForm: React.FC<{
           onChange={(e) => onChange({ cameraMake: e.target.value })}
           placeholder="e.g. Canon"
           className={`${inputClass} h-9`}
-          style={inputStyle}
         />
       </Field>
       <Field label="Model">
@@ -170,7 +160,6 @@ const FieldsForm: React.FC<{
           onChange={(e) => onChange({ cameraModel: e.target.value })}
           placeholder="e.g. EOS R5"
           className={`${inputClass} h-9`}
-          style={inputStyle}
         />
       </Field>
     </div>
@@ -251,13 +240,10 @@ export const MetadataPanel: React.FC = () => {
         </p>
       </div>
 
-      <div className="h-px bg-border" />
+      <div className="h-px bg-border/10" />
 
       {/* Mode toggle — Batch vs Per-file */}
-      <div
-        className="grid grid-cols-2 rounded-lg p-0.5 gap-0.5"
-        style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.08)' }}
-      >
+      <div className="segmented-control grid grid-cols-2 rounded-lg p-0.5 gap-0.5">
         {(['batch', 'perFile'] as const).map((m) => {
           const active = metaMode === m
           const Icon = m === 'batch' ? Layers : MousePointerClick
@@ -266,13 +252,9 @@ export const MetadataPanel: React.FC = () => {
               key={m}
               onClick={() => updateMetadataSettings({ mode: m })}
               className={cn(
-                'flex items-center justify-center gap-1.5 h-8 rounded-md text-[12px] font-medium transition-all',
-                active ? 'text-text' : 'text-text-subtle hover:text-text-muted'
+                'flex items-center justify-center gap-1.5 h-8 rounded-md text-[12px] font-medium transition-colors',
+                active ? 'segmented-control__item--active text-text' : 'text-text-subtle hover:text-text-muted'
               )}
-              style={active ? {
-                background: 'rgba(255,255,255,0.14)',
-                boxShadow: '0 1px 3px rgba(0,0,0,0.4)',
-              } : undefined}
             >
               <Icon size={12} strokeWidth={active ? 2.2 : 1.75} />
               {m === 'batch' ? 'All files' : 'Per file'}
@@ -350,10 +332,7 @@ export const MetadataPanel: React.FC = () => {
             <>
               {/* Selected file label + clear fields */}
               <div className="flex items-center gap-2">
-                <div
-                  className="flex items-center gap-2 px-3 py-2 rounded-lg text-[12px] text-text-muted flex-1 min-w-0"
-                  style={{ background: 'rgba(255,255,255,0.055)', border: '1px solid rgba(255,255,255,0.12)' }}
-                >
+                <div className="info-surface flex items-center gap-2 px-3 py-2 rounded-lg text-[12px] text-text-muted flex-1 min-w-0">
                   <span className="w-1.5 h-1.5 rounded-full bg-accent flex-shrink-0" />
                   <span className="truncate font-medium text-text">{selectedFile.name}</span>
                 </div>
@@ -378,7 +357,7 @@ export const MetadataPanel: React.FC = () => {
         </>
       )}
 
-      <div className="h-px bg-border" />
+      <div className="h-px bg-border/10" />
 
       {/* Output options */}
       <Toggle
@@ -388,7 +367,7 @@ export const MetadataPanel: React.FC = () => {
         onChange={(v) => updateMetadataSettings({ overwriteOriginals: v })}
       />
 
-      <div className="h-px bg-border" />
+      <div className="h-px bg-border/10" />
 
       <Select
         label="Output format"

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react'
-import { ArrowUpRight, Cpu, Github, HardDrive, ShieldCheck } from 'lucide-react'
+import { Aperture, ArrowUpRight, Cpu, Github, HardDrive, ShieldCheck } from 'lucide-react'
 import type { AppInfo } from '../../../shared/api'
 import iconUrl from '../assets/icon.png'
 
@@ -25,7 +25,7 @@ export const AboutView: React.FC = () => {
           <p className="about-kicker">Private media studio</p>
           <h1>IMGer</h1>
           <p className="about-statement">Your images, engineered.</p>
-          <span className="about-version">Version {info?.version ?? '1.1.7'}</span>
+          <span className="about-version">Version {info?.version ?? 'Loading'}</span>
         </section>
 
         <section className="about-details-card">
@@ -50,6 +50,28 @@ export const AboutView: React.FC = () => {
               Latest release <ArrowUpRight size={14} />
             </button>
           </div>
+        </section>
+
+        <section className="about-story-card" aria-labelledby="about-story-heading">
+          <div className="about-story-icon"><Aperture size={22} /></div>
+          <div className="about-story-copy">
+            <p className="about-story-label">Why IMGer exists</p>
+            <h2 id="about-story-heading">Small media jobs deserved a real home.</h2>
+            <p>
+              IMGer began with a practical frustration: compressing a folder, converting a phone photo,
+              rescuing a video frame, or cleaning filenames should not require a heavyweight editor or an
+              upload to somebody else&apos;s server.
+            </p>
+            <p>
+              That idea became a private media studio, one calm desktop app for repeatable work. It is built
+              in public around local processing, clear destinations, and tools that stay out of the way.
+            </p>
+          </div>
+          <dl className="about-principles">
+            <div><dt>Local first</dt><dd>Processing stays on your machine whenever the job allows it.</dd></div>
+            <div><dt>One useful studio</dt><dd>Everyday image and video tasks share one consistent workflow.</dd></div>
+            <div><dt>User controlled</dt><dd>You choose the files, permissions, downloads, and output folders.</dd></div>
+          </dl>
         </section>
       </div>
     </div>

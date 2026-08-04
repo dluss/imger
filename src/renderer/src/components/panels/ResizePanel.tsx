@@ -68,7 +68,7 @@ export const ResizePanel: React.FC = () => {
         <p className="text-[13px] text-text-muted mt-1">Change image dimensions</p>
       </div>
 
-      <div className="h-px bg-border" />
+      <div className="h-px bg-border/10" />
 
       {/* Dimensions section */}
       <div className="flex flex-col gap-3">
@@ -103,13 +103,9 @@ export const ResizePanel: React.FC = () => {
               value={resizeSettings.width ?? ''}
               onChange={(e) => handleWidthChange(e.target.value)}
               className={cn(
-                'h-9 w-full rounded-md text-[14px] px-3 transition-all',
+                'control-surface h-9 w-full rounded-md text-[14px] px-3 transition-all border',
                 widthDisabled ? 'text-text-subtle/30 cursor-not-allowed' : 'text-text'
               )}
-              style={{
-                background: widthDisabled ? 'rgba(20,20,23,0.4)' : 'rgba(20,20,23,0.76)',
-                border: `1px solid ${widthDisabled ? 'rgba(255,255,255,0.05)' : 'rgba(255,255,255,0.12)'}`,
-              }}
             />
           </div>
 
@@ -118,7 +114,7 @@ export const ResizePanel: React.FC = () => {
             <div className={cn('w-px h-2.5', lockAspect ? 'bg-accent/40' : 'bg-white/10')} />
             <div className={cn(
               'w-6 h-6 rounded-md flex items-center justify-center',
-              lockAspect ? 'text-accent' : 'text-white/20'
+              lockAspect ? 'text-accent' : 'text-text-subtle/55'
             )}>
               {lockAspect ? <Lock size={12} /> : <Unlock size={12} />}
             </div>
@@ -138,19 +134,15 @@ export const ResizePanel: React.FC = () => {
               value={resizeSettings.height ?? ''}
               onChange={(e) => handleHeightChange(e.target.value)}
               className={cn(
-                'h-9 w-full rounded-md text-[14px] px-3 transition-all',
+                'control-surface h-9 w-full rounded-md text-[14px] px-3 transition-all border',
                 heightDisabled ? 'text-text-subtle/30 cursor-not-allowed' : 'text-text'
               )}
-              style={{
-                background: heightDisabled ? 'rgba(20,20,23,0.4)' : 'rgba(20,20,23,0.76)',
-                border: `1px solid ${heightDisabled ? 'rgba(255,255,255,0.05)' : 'rgba(255,255,255,0.12)'}`,
-              }}
             />
           </div>
         </div>
 
         {/* Contextual hint — no border, just subtle background */}
-        <div className="flex items-start gap-2 px-3 py-2.5 rounded-lg bg-white/6 border border-white/10">
+        <div className="info-surface flex items-start gap-2 px-3 py-2.5 rounded-lg">
           <Info size={12} className={cn('flex-shrink-0 mt-0.5', lockAspect ? 'text-accent/50' : 'text-text-subtle/50')} />
           <p className="text-[12px] text-text-subtle leading-relaxed">
             {lockAspect

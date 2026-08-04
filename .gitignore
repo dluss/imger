@@ -16,6 +16,14 @@ yarn-error.log*
 .env
 .env.local
 .env.*.local
+.env.*
+!.env.example
+
+# Signing material and credentials
+*.p8
+*.p12
+*.cer
+*.mobileprovision
 
 # TypeScript
 *.tsbuildinfo

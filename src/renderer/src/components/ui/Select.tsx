@@ -17,24 +17,13 @@ export const Select: React.FC<SelectProps> = ({ label, description, options, cla
       {label && <label htmlFor={selectId} className="text-[13px] text-text-muted">{label}</label>}
       <div className="relative">
         <select
-          className={cn('h-9 w-full rounded-md text-text text-[14px] px-3 pr-8 appearance-none cursor-pointer focus:outline-none transition-colors border', className)}
+          className={cn('control-surface h-9 w-full rounded-md text-[14px] px-3 pr-8 appearance-none cursor-pointer focus:outline-none transition-colors border disabled:cursor-not-allowed', className)}
           id={selectId}
           aria-describedby={[ariaDescribedBy, descriptionId].filter(Boolean).join(' ') || undefined}
-          style={{
-            background: 'rgba(20, 20, 23, 0.76)',
-            backdropFilter: 'blur(12px)',
-            WebkitBackdropFilter: 'blur(12px)',
-            borderColor: 'rgba(255,255,255,0.12)',
-            colorScheme: 'dark',
-          }}
-          onMouseEnter={(e) => (e.currentTarget.style.borderColor = 'rgba(255,255,255,0.22)')}
-          onMouseLeave={(e) => (e.currentTarget.style.borderColor = 'rgba(255,255,255,0.12)')}
-          onFocus={(e) => (e.currentTarget.style.borderColor = 'rgba(236,236,233,0.58)')}
-          onBlur={(e) => (e.currentTarget.style.borderColor = 'rgba(255,255,255,0.12)')}
           {...props}
         >
           {options.map((o) => (
-            <option key={o.value} value={o.value} style={{ background: '#101012', color: '#ECECE9' }}>
+            <option key={o.value} value={o.value}>
               {o.label}
             </option>
           ))}

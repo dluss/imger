@@ -73,7 +73,7 @@ export const PreviewPanel: React.FC<PreviewPanelProps> = ({ file, onClose }) => 
   return (
     <div className="glass w-72 border-l flex flex-col flex-shrink-0">
       {/* Header */}
-      <div className="flex items-center justify-between px-4 py-3 flex-shrink-0" style={{ borderBottom: '1px solid rgba(255,255,255,0.07)' }}>
+      <div className="flex items-center justify-between px-4 py-3 border-b border-border/8 flex-shrink-0">
         <span className="text-[12px] font-semibold uppercase tracking-[0.1em] text-text-subtle">
           {file.isVideo ? 'Frame preview' : 'Preview'}
         </span>
@@ -86,7 +86,7 @@ export const PreviewPanel: React.FC<PreviewPanelProps> = ({ file, onClose }) => 
       </div>
 
       {/* Thumbnail */}
-      <div className="relative overflow-hidden flex-shrink-0 bg-black/30" style={{ height: 200, borderBottom: '1px solid rgba(255,255,255,0.07)' }}>
+      <div className="relative h-[200px] overflow-hidden border-b border-border/8 flex-shrink-0 bg-black/30">
         {previewSrc ? (
           <img
             src={previewSrc}
@@ -172,7 +172,7 @@ export const PreviewPanel: React.FC<PreviewPanelProps> = ({ file, onClose }) => 
         {/* EXIF / Metadata section */}
         {!file.isVideo && (
           <div>
-            <div className="flex items-center gap-2 mb-3" style={{ borderTop: '1px solid rgba(255,255,255,0.07)', paddingTop: 12 }}>
+            <div className="flex items-center gap-2 pt-3 mb-3 border-t border-border/8">
               <span className="text-[11px] font-semibold uppercase tracking-wider text-text-subtle">
                 Embedded Metadata
               </span>
@@ -209,7 +209,7 @@ export const PreviewPanel: React.FC<PreviewPanelProps> = ({ file, onClose }) => 
 
         {/* Output path */}
         {file.outputPath && (
-          <div className="p-3 bg-black/25 rounded-lg text-[12px] text-text-muted break-all font-mono leading-relaxed" style={{ border: '1px solid rgba(255,255,255,0.07)' }}>
+          <div className="info-surface p-3 rounded-lg text-[12px] text-text-muted break-all font-mono leading-relaxed">
             {file.outputPath}
           </div>
         )}

@@ -1,6 +1,6 @@
 export type AppMode = 'home' | 'compress' | 'resize' | 'convert' | 'extract' | 'presets' | 'metadata' | 'rename' | 'download' | 'settings' | 'about'
 
-export type ThemeId = 'midnight' | 'light' | 'soft-dark' | 'soft-light' | 'anime'
+export type ThemeId = 'midnight' | 'light' | 'soft-dark' | 'soft-light' | 'anime' | 'crimson'
 
 export type RenameCaseTransform = 'none' | 'lower' | 'upper' | 'title'
 export type RenameTarget = 'inPlace' | 'copy'

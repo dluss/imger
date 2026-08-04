@@ -64,7 +64,7 @@ const ActiveCard: React.FC<ActiveCardProps> = ({ item, outputDir, onRemove, onCa
       animate={{ opacity: 1, y: 0, scale: 1 }}
       exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 12, scale: 0.98 }}
       transition={{ duration: reduceMotion ? 0.12 : 0.38, ease: [0.22, 1, 0.36, 1] }}
-      className="relative w-full max-w-[440px] overflow-hidden rounded-2xl border border-white/10 bg-[rgba(14,14,17,.86)] shadow-[inset_0_1px_0_rgba(255,255,255,.08),0_28px_80px_rgba(0,0,0,.34)] backdrop-blur-2xl"
+      className="download-active-card relative w-full max-w-[440px] overflow-hidden rounded-2xl"
       aria-live="polite"
     >
       <div className="relative h-[188px] overflow-hidden bg-[#111114]">
@@ -133,7 +133,7 @@ const ActiveCard: React.FC<ActiveCardProps> = ({ item, outputDir, onRemove, onCa
             aria-valuenow={Math.round(percent)}
           >
             <motion.div
-              className="h-full rounded-full bg-[#ecece9]"
+              className="h-full rounded-full bg-accent"
               initial={false}
               animate={{ width: `${percent}%` }}
               transition={{ duration: reduceMotion ? 0 : 0.38, ease: [0.22, 1, 0.36, 1] }}
@@ -157,7 +157,7 @@ const ActiveCard: React.FC<ActiveCardProps> = ({ item, outputDir, onRemove, onCa
             <button
               type="button"
               onClick={openFolder}
-              className="flex h-10 min-w-0 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-accent px-4 text-[13px] font-semibold text-[#111114] transition-transform hover:bg-accent-hover active:translate-y-px"
+              className="flex h-10 min-w-0 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-accent px-4 text-[13px] font-semibold text-accent-ink transition-colors hover:bg-accent-hover"
             >
               <FolderOpen size={14} />
               Open folder
@@ -167,7 +167,7 @@ const ActiveCard: React.FC<ActiveCardProps> = ({ item, outputDir, onRemove, onCa
             <button
               type="button"
               onClick={onRetry}
-              className="flex h-10 min-w-0 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-accent px-4 text-[13px] font-semibold text-[#111114] transition-transform hover:bg-accent-hover active:translate-y-px"
+              className="flex h-10 min-w-0 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-accent px-4 text-[13px] font-semibold text-accent-ink transition-colors hover:bg-accent-hover"
             >
               <RotateCcw size={14} />
               Retry

@@ -9,7 +9,8 @@
     "build": "electron-vite build",
     "typecheck": "tsc -b --noEmit",
     "test": "vitest run",
-    "check": "npm run typecheck && npm run test && npm run build",
+    "check": "npm run check:public && npm run typecheck && npm run test && npm run build",
+    "check:public": "node scripts/check-public-repo.mjs",
     "check:release-version": "node scripts/check-release-version.mjs",
     "smoke:packaged": "node scripts/smoke-packaged.mjs",
     "icons": "node scripts/make-ico.mjs",
@@ -17,6 +18,9 @@
     "dist:mac": "npm run build && electron-builder --mac --publish never",
     "dist:mac:x64": "npm run build && electron-builder --mac --x64 --publish never",
     "dist:mac:arm64": "npm run build && electron-builder --mac --arm64 --publish never",
+    "dist:mac:unsigned": "npm run build && cross-env CSC_IDENTITY_AUTO_DISCOVERY=false electron-builder --mac --publish never --config.mac.identity=null --config.mac.notarize=false --config.mac.hardenedRuntime=false",
+    "dist:mac:x64:unsigned": "npm run build && cross-env CSC_IDENTITY_AUTO_DISCOVERY=false electron-builder --mac --x64 --publish never --config.mac.identity=null --config.mac.notarize=false --config.mac.hardenedRuntime=false",
+    "dist:mac:arm64:unsigned": "npm run build && cross-env CSC_IDENTITY_AUTO_DISCOVERY=false electron-builder --mac --arm64 --publish never --config.mac.identity=null --config.mac.notarize=false --config.mac.hardenedRuntime=false",
     "dist": "npm run build && cross-env CSC_IDENTITY_AUTO_DISCOVERY=false electron-builder --publish never"
   },
   "dependencies": {

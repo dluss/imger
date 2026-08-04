@@ -23,7 +23,7 @@ export const ConvertPanel: React.FC = () => {
         <p className="text-[13px] text-text-muted mt-1">Change image format</p>
       </div>
 
-      <div className="h-px bg-border" />
+      <div className="h-px bg-border/10" />
 
       <div className="flex flex-col gap-2.5">
         <span className="text-[13px] text-text-muted">Target format</span>

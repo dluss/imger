@@ -30,7 +30,7 @@ export const PresetsPanel: React.FC = () => {
         <p className="text-[13px] text-text-muted mt-1">Resize to platform-specific dimensions</p>
       </div>
 
-      <div className="h-px bg-border" />
+      <div className="h-px bg-border/10" />
 
       {/* Selected preset summary */}
       {presetSettings.preset ? (

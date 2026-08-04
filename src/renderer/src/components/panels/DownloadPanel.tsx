@@ -164,7 +164,7 @@ export const DownloadPanel: React.FC = () => {
         {toolStatus?.warning && <p role="status" className="text-[11px] text-warning mt-2 leading-relaxed">{toolStatus.warning}</p>}
       </div>
 
-      <div className="h-px bg-border" />
+      <div className="h-px bg-border/10" />
 
       <label className="flex flex-col gap-2">
         <span className="flex items-center justify-between text-[13px] text-text-muted">
@@ -179,8 +179,7 @@ export const DownloadPanel: React.FC = () => {
             onChange={(event) => updateDownloadSettings({ url: event.target.value, customFilename: '' })}
             onKeyDown={(event) => event.key === 'Enter' && handleDownload()}
             placeholder="Paste URL here..." disabled={controlsDisabled}
-            className="w-full h-10 pl-8 pr-10 rounded-md text-[13px] text-text disabled:opacity-50"
-            style={{ background: 'rgba(20,20,23,.76)', border: '1px solid rgba(255,255,255,.12)' }}
+            className="control-surface w-full h-10 pl-8 pr-10 rounded-md border text-[13px] text-text disabled:opacity-55"
           />
           <button type="button" aria-label="Paste URL from clipboard" onClick={async () => {
             try { updateDownloadSettings({ url: (await navigator.clipboard.readText()).trim(), customFilename: '' }) } catch { /* permission denied */ }
@@ -197,13 +196,12 @@ export const DownloadPanel: React.FC = () => {
           onChange={(event) => updateDownloadSettings({ customFilename: event.target.value })}
           placeholder={titleLoading ? 'Fetching title...' : 'Optional - title will be used automatically'}
           disabled={controlsDisabled}
-          className="w-full h-10 px-3 rounded-md text-[13px] text-text disabled:opacity-50"
-          style={{ background: 'rgba(20,20,23,.76)', border: '1px solid rgba(255,255,255,.12)' }}
+          className="control-surface w-full h-10 px-3 rounded-md border text-[13px] text-text disabled:opacity-55"
         />
         {metadataUnavailable && <span role="status" className="text-[11px] text-text-subtle">Title lookup was unavailable. You can still download this URL.</span>}
       </label>
 
-      <div className="h-px bg-border" />
+      <div className="h-px bg-border/10" />
 
       <Select
         label="Sign-in access"
@@ -214,7 +212,7 @@ export const DownloadPanel: React.FC = () => {
         disabled={controlsDisabled}
       />
       {downloadSettings.cookieSource !== 'none' && (
-        <div className="flex gap-2 rounded-lg p-3 text-[11px] text-text-muted leading-relaxed" style={{ background: 'rgba(255,255,255,.045)', border: '1px solid rgba(255,255,255,.1)' }}>
+        <div className="info-surface flex gap-2 rounded-lg p-3 text-[11px] text-text-muted leading-relaxed">
           <ShieldCheck size={14} className="text-success flex-shrink-0 mt-0.5" />
           Cookies are read locally for this request. IMGer never exports or stores their contents.
         </div>
@@ -224,7 +222,7 @@ export const DownloadPanel: React.FC = () => {
       <div className={cn(controlsDisabled && 'opacity-50 pointer-events-none')}>
         <Toggle label="Audio only" description="Extract audio as MP3" checked={downloadSettings.audioOnly} onChange={(value) => updateDownloadSettings({ audioOnly: value })} />
       </div>
-      {isTikTok && <div className={cn('rounded-lg p-3', controlsDisabled && 'opacity-50 pointer-events-none')} style={{ background: 'rgba(255,255,255,.04)', border: '1px solid rgba(255,255,255,.09)' }}>
+      {isTikTok && <div className={cn('info-surface rounded-lg p-3', controlsDisabled && 'opacity-50 pointer-events-none')}>
         <Toggle label="No watermark" description="Prefer a watermark-free stream when available" checked={downloadSettings.noWatermark} onChange={(value) => updateDownloadSettings({ noWatermark: value })} />
       </div>}
 

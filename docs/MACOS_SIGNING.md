@@ -1,8 +1,26 @@
-# macOS signing and notarization
+# macOS distribution
 
-Public macOS releases must be signed with a Developer ID Application certificate, submitted to Apple’s notary service, and stapled. Without those steps, Gatekeeper can report the downloaded application as damaged even when the DMG itself downloaded correctly.
+IMGer supports two macOS distribution modes:
 
-## Prerequisites
+1. **Developer ID signed and notarized** when all Apple credentials are available.
+2. **Unsigned community build** when credentials are unavailable.
+
+The unsigned mode explicitly disables Hardened Runtime. electron-builder warns that combining no signature with Hardened Runtime can prevent an Electron app from launching.
+
+## User installation
+
+Signed and notarized builds should open normally after being copied to Applications.
+
+For an unsigned build downloaded from this repository:
+
+1. Move `IMGer.app` to Applications and try to open it once.
+2. Open **System Settings > Privacy & Security**.
+3. Scroll to Security and choose **Open Anyway** for IMGer.
+4. Confirm with your Mac login password.
+
+Only approve a build downloaded from the official IMGer GitHub release page. Do not disable Gatekeeper globally.
+
+## Signed release prerequisites
 
 1. Join the Apple Developer Program.
 2. Create a **Developer ID Application** certificate for direct distribution.
@@ -11,7 +29,7 @@ Public macOS releases must be signed with a Developer ID Application certificate
 
 ## GitHub Actions secrets
 
-Add these repository secrets under **Settings → Secrets and variables → Actions**:
+Add these repository secrets under **Settings > Secrets and variables > Actions**:
 
 | Secret | Value |
 | --- | --- |
@@ -28,11 +46,9 @@ PowerShell examples for encoding files without printing their contents:
 [Convert]::ToBase64String([IO.File]::ReadAllBytes('AuthKey_KEYID.p8')) | Set-Clipboard
 ```
 
-The release workflow maps those secrets to the environment variables supported by electron-builder. Every Mac job fails before packaging when a secret is missing, including manual workflow runs, so an unsigned DMG cannot be mistaken for a public-ready artifact.
+When all five secrets exist, the release workflow signs, notarizes, and verifies the Mac app. If any secret is missing, CI emits a warning and uses the explicit unsigned scripts.
 
-## Verification performed by CI
-
-For tagged releases, CI runs:
+## Verification performed for signed builds
 
 ```bash
 codesign --verify --deep --strict --verbose=2 IMGer.app
@@ -40,10 +56,6 @@ spctl --assess --verbose=2 --type execute IMGer.app
 xcrun stapler validate IMGer.app
 ```
 
-Only after those checks and the packaged-media smoke test pass are artifacts attached to the draft release.
+Every build also runs the packaged media smoke test before its artifacts are uploaded.
 
-## Replacing the affected release
-
-Release `v1.1.6` used application version `1.1.2` and was not signed or notarized. Do not reuse that tag. Configure the secrets, prepare version `1.1.7`, and push tag `v1.1.7`. Once CI succeeds, publish the generated draft release and mark `v1.1.6` as a pre-release or remove its unsigned Mac assets.
-
-References: [Apple notarization](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution), [electron-builder macOS signing](https://www.electron.build/docs/features/code-signing/code-signing-mac/), and [electron-builder notarization](https://www.electron.build/docs/notarization/).
+References: [Apple notarization](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution), [Apple Open Anyway](https://support.apple.com/en-us/102445), [electron-builder macOS](https://www.electron.build/mac/).

@@ -44,6 +44,13 @@ export const THEMES: ThemeDefinition[] = [
     hero: './themes/anime.webp',
     swatches: ['#171518', '#b88988', '#eee8e3'],
   },
+  {
+    id: 'crimson',
+    name: 'Crimson',
+    description: 'Cinematic comic red',
+    hero: './themes/crimson.webp',
+    swatches: ['#14090b', '#a51f2b', '#f2e8e6'],
+  },
 ]
 
 export const themeById = (id: ThemeId): ThemeDefinition =>

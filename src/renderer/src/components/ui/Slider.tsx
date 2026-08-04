@@ -39,16 +39,16 @@ export const Slider: React.FC<SliderProps> = ({
         <div className="flex justify-between items-center">
           {label && <span className="text-[13px] text-text-muted">{label}</span>}
           {showValue && (
-            <span className="text-[12px] font-mono text-text tabular-nums px-2.5 py-1 rounded" style={{ background: 'rgba(20,20,23,0.76)', border: '1px solid rgba(255,255,255,0.12)' }}>
+            <span className="control-value text-[12px] font-mono tabular-nums px-2.5 py-1 rounded-md">
               {formatValue ? formatValue(value) : `${value}${unit}`}
             </span>
           )}
         </div>
       )}
       <div className={cn('group/slider relative h-7 w-full flex items-center', disabled && 'opacity-45')}>
-        <div className="absolute inset-x-0 h-1.5 rounded-full bg-white/8 shadow-[inset_0_1px_2px_rgba(0,0,0,.5)]" />
+        <div className="slider-track absolute inset-x-0 h-1.5 rounded-full" />
         <div
-          className="absolute left-0 h-1.5 rounded-full bg-gradient-to-r from-[#bdbdba] to-[#f0f0ec]"
+          className="slider-fill absolute left-0 h-1.5 rounded-full"
           style={{ width: `${percent}%` }}
         />
         <input
@@ -63,7 +63,7 @@ export const Slider: React.FC<SliderProps> = ({
           aria-label={ariaLabel ?? label}
         />
         <div
-          className="absolute w-[18px] h-[18px] rounded-full pointer-events-none border border-white/55 bg-[radial-gradient(circle_at_35%_25%,#fff_0%,#e3e3df_42%,#a5a5a2_100%)] shadow-[inset_0_1px_1px_rgba(255,255,255,.8),0_3px_10px_rgba(0,0,0,.55)] transition-transform group-hover/slider:scale-105"
+          className="slider-thumb absolute w-[18px] h-[18px] rounded-full pointer-events-none transition-transform group-hover/slider:scale-105"
           style={{ left: `calc(${percent}% - 9px)` }}
         />
       </div>

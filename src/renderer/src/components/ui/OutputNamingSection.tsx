@@ -139,7 +139,7 @@ export const OutputNamingSection: React.FC = () => {
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="h-px bg-border" />
+      <div className="h-px bg-border/10" />
 
       <button
         type="button"

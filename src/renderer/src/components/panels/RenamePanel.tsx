@@ -59,7 +59,7 @@ const Section: React.FC<{
   const [open, setOpen] = useState(defaultOpen)
   return (
     <div className="flex flex-col">
-      <div className="h-px bg-border" />
+      <div className="h-px bg-border/10" />
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
@@ -236,15 +236,12 @@ export const RenamePanel: React.FC = () => {
         </p>
       </div>
 
-      <div className="h-px bg-border" />
+      <div className="h-px bg-border/10" />
 
       {/* Destination — segmented control with dynamic helper */}
       <div className="flex flex-col gap-2">
         <span className="text-[13px] text-text-muted">Destination</span>
-        <div
-          className="grid grid-cols-2 rounded-lg p-0.5 gap-0.5"
-          style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.08)' }}
-        >
+        <div className="segmented-control grid grid-cols-2 rounded-lg p-0.5 gap-0.5">
           {([
             { key: 'copy',    label: 'Save copies' },
             { key: 'inPlace', label: 'In place'    },
@@ -259,13 +256,9 @@ export const RenamePanel: React.FC = () => {
                   ? 'Source files are untouched. New renamed copies are written to your output folder.'
                   : 'Source files are renamed on disk. Cannot be undone.'}
                 className={cn(
-                  'h-8 rounded-md text-[12px] font-medium transition-all whitespace-nowrap',
-                  active ? 'text-text' : 'text-text-subtle hover:text-text-muted'
+                  'h-8 rounded-md text-[12px] font-medium transition-colors whitespace-nowrap',
+                  active ? 'segmented-control__item--active text-text' : 'text-text-subtle hover:text-text-muted'
                 )}
-                style={active ? {
-                  background: 'rgba(255,255,255,0.14)',
-                  boxShadow: '0 1px 3px rgba(0,0,0,0.4)',
-                } : undefined}
               >
                 {label}
               </button>
@@ -280,10 +273,7 @@ export const RenamePanel: React.FC = () => {
       </div>
 
       {/* Mode segmented control — matches MetadataPanel batch/per-file pattern */}
-      <div
-        className="grid grid-cols-2 rounded-lg p-0.5 gap-0.5"
-        style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.08)' }}
-      >
+      <div className="segmented-control grid grid-cols-2 rounded-lg p-0.5 gap-0.5">
         {([
           { key: 'simple',   label: 'Simple',   Icon: Sparkles },
           { key: 'advanced', label: 'Advanced', Icon: Wand2 },
@@ -297,13 +287,9 @@ export const RenamePanel: React.FC = () => {
                 ? 'Quick clean-ups and sequential renaming.'
                 : 'Tokens, find/replace, regex, custom numbering.'}
               className={cn(
-                'flex items-center justify-center gap-1.5 h-8 rounded-md text-[12px] font-medium transition-all',
-                active ? 'text-text' : 'text-text-subtle hover:text-text-muted'
+                'flex items-center justify-center gap-1.5 h-8 rounded-md text-[12px] font-medium transition-colors',
+                active ? 'segmented-control__item--active text-text' : 'text-text-subtle hover:text-text-muted'
               )}
-              style={active ? {
-                background: 'rgba(255,255,255,0.14)',
-                boxShadow: '0 1px 3px rgba(0,0,0,0.4)',
-              } : undefined}
             >
               <Icon size={12} strokeWidth={active ? 2.2 : 1.75} />
               {label}

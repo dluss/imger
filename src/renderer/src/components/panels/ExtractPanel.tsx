@@ -22,7 +22,7 @@ export const ExtractPanel: React.FC = () => {
         <p className="text-[13px] text-text-muted mt-1">Export a frame from each video</p>
       </div>
 
-      <div className="h-px bg-border" />
+      <div className="h-px bg-border/10" />
 
       {videoCount === 0 ? (
         <div className="liquid-control rounded-xl p-4 text-[13px] text-warning">

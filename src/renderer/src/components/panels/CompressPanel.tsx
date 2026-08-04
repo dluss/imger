@@ -22,7 +22,7 @@ export const CompressPanel: React.FC = () => {
         <p className="text-[13px] text-text-muted mt-1">Reduce file size with quality control</p>
       </div>
 
-      <div className="h-px bg-border" />
+      <div className="h-px bg-border/10" />
 
       <Slider
         label="Quality"
@@ -44,7 +44,7 @@ export const CompressPanel: React.FC = () => {
 
       <OutputNamingSection />
 
-      <div className="rounded-lg bg-white/6 border border-white/10 p-4 flex flex-col gap-2">
+      <div className="info-surface rounded-lg p-4 flex flex-col gap-2">
         {[
           { fmt: 'JPEG', desc: 'Advanced encoding, big size reduction at any quality' },
           { fmt: 'PNG',  desc: 'Lossless palette optimization, no quality loss' },
@@ -53,8 +53,7 @@ export const CompressPanel: React.FC = () => {
         ].map(({ fmt, desc }) => (
           <div key={fmt} className="flex items-start gap-2.5">
             <span
-              className="text-[10px] font-bold tracking-wide rounded px-1.5 py-0.5 flex-shrink-0 mt-px w-11 text-center"
-              style={{ background: 'rgba(255,255,255,0.09)', color: 'rgba(232,232,228,0.9)' }}
+              className="format-badge text-[10px] font-bold tracking-wide rounded px-1.5 py-0.5 flex-shrink-0 mt-px w-11 text-center"
             >
               {fmt}
             </span>
