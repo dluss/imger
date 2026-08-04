@@ -91,7 +91,7 @@ export const StatusBar: React.FC = () => {
         className={[
           'flex-shrink-0 h-8 px-4 rounded-md text-[13px] font-semibold flex items-center gap-2 transition-colors',
           canProcess
-            ? 'bg-accent hover:bg-accent-hover text-[#111114]'
+            ? 'bg-accent hover:bg-accent-hover text-accent-ink'
             : 'bg-white/8 text-text-subtle cursor-not-allowed',
         ].join(' ')}
       >

@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import {
   Minimize2, Crop, RefreshCw, Film, LayoutGrid, Tag, Sparkles, FilePenLine,
   ArrowDownToLine, ChevronsLeft, ChevronsRight, type LucideIcon,
+  Settings, Info,
 } from 'lucide-react'
 import { cn } from '../../lib/utils'
 import { useAppStore } from '../../store/useAppStore'
@@ -61,15 +62,9 @@ export const Sidebar: React.FC = () => {
             disabled
               ? 'text-text-subtle/50 cursor-not-allowed'
               : active
-                ? 'text-text'
+                ? 'sidebar-nav-item--active text-text'
                 : 'text-text-muted hover:bg-white/6 hover:text-text'
           )}
-          style={active ? {
-            background: 'rgba(255, 255, 255, 0.08)',
-            backdropFilter: 'blur(8px)',
-            WebkitBackdropFilter: 'blur(8px)',
-            boxShadow: 'inset 2px 0 0 rgba(236, 236, 233, 0.8)',
-          } : undefined}
         >
           <Icon size={18} strokeWidth={active ? 2.25 : 1.75} />
           {expanded && <span className="text-[13px] font-medium whitespace-nowrap">{item.label}</span>}
@@ -93,7 +88,7 @@ export const Sidebar: React.FC = () => {
         {label}
       </p>
     ) : (
-      <div className="mx-3 my-1" style={{ height: 1, background: 'rgba(255,255,255,0.07)' }} />
+      <div className="sidebar-divider mx-3 my-1" />
     )
 
   return (
@@ -122,8 +117,13 @@ export const Sidebar: React.FC = () => {
         )}
       </nav>
 
+      <div className="sidebar-utility-nav">
+        {renderItem({ mode: 'settings', icon: Settings, label: 'Settings' }, false)}
+        {renderItem({ mode: 'about', icon: Info, label: 'About' }, false)}
+      </div>
+
       {/* Collapse toggle */}
-      <div className="p-2" style={{ borderTop: '1px solid rgba(255,255,255,0.09)' }}>
+      <div className="sidebar-bottom p-2">
         <button
           onClick={() => setExpanded((v) => !v)}
           className={cn(

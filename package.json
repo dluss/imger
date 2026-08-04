@@ -1,6 +1,6 @@
 {
   "name": "imger",
-  "version": "1.1.2",
+  "version": "1.1.7",
   "description": "Professional image management and processing desktop app",
   "main": "out/main/index.js",
   "author": "IMGer",
@@ -10,12 +10,13 @@
     "typecheck": "tsc -b --noEmit",
     "test": "vitest run",
     "check": "npm run typecheck && npm run test && npm run build",
+    "check:release-version": "node scripts/check-release-version.mjs",
     "smoke:packaged": "node scripts/smoke-packaged.mjs",
     "icons": "node scripts/make-ico.mjs",
     "dist:win": "npm run build && cross-env CSC_IDENTITY_AUTO_DISCOVERY=false electron-builder --win --publish never",
-    "dist:mac": "npm run build && cross-env CSC_IDENTITY_AUTO_DISCOVERY=false electron-builder --mac --publish never",
-    "dist:mac:x64": "npm run build && cross-env CSC_IDENTITY_AUTO_DISCOVERY=false electron-builder --mac --x64 --publish never",
-    "dist:mac:arm64": "npm run build && cross-env CSC_IDENTITY_AUTO_DISCOVERY=false electron-builder --mac --arm64 --publish never",
+    "dist:mac": "npm run build && electron-builder --mac --publish never",
+    "dist:mac:x64": "npm run build && electron-builder --mac --x64 --publish never",
+    "dist:mac:arm64": "npm run build && electron-builder --mac --arm64 --publish never",
     "dist": "npm run build && cross-env CSC_IDENTITY_AUTO_DISCOVERY=false electron-builder --publish never"
   },
   "dependencies": {

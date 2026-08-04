@@ -1,9 +1,12 @@
 import React, { useEffect, useRef } from 'react'
+import { useAppStore } from '../store/useAppStore'
+import { themeById } from '../lib/themes'
 
 const FRAME_INTERVAL = 1000 / 30
 
 export const HeroArtwork: React.FC = () => {
   const artworkRef = useRef<HTMLImageElement>(null)
+  const theme = useAppStore((state) => state.theme)
 
   useEffect(() => {
     const artwork = artworkRef.current
@@ -78,7 +81,7 @@ export const HeroArtwork: React.FC = () => {
     <div className="hero-artwork-frame" aria-hidden="true">
       <img
         ref={artworkRef}
-        src="./hero-media-sculpture.webp"
+        src={themeById(theme).hero}
         alt=""
         draggable={false}
         className="hero-artwork"

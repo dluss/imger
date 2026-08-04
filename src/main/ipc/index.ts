@@ -82,6 +82,14 @@ async function reserveBasenames(
 }
 
 export function registerIpcHandlers(win: BrowserWindow): void {
+  ipcMain.handle('app:info', () => ({
+    version: app.getVersion(),
+    electron: process.versions.electron,
+    chromium: process.versions.chrome,
+    node: process.versions.node,
+    platform: process.platform,
+    arch: process.arch,
+  }))
   const sendProgress = (file: string, completed: number, total: number) => {
     win.webContents.send('progress', {
       index: completed,
@@ -165,6 +173,11 @@ export function registerIpcHandlers(win: BrowserWindow): void {
     }
   }))
   ipcMain.handle('shell:openFolder', (_event, folderPath: string) => shell.openPath(folderPath))
+  ipcMain.handle('shell:openExternal', async (_event, rawUrl: string) => {
+    const url = new URL(rawUrl)
+    if (url.protocol !== 'https:') throw new Error('Only HTTPS links can be opened')
+    await shell.openExternal(url.toString())
+  })
 
   ipcMain.handle('image:compress', async (_event, files: string[], opts: CompressOptions, outDir: string, requested: string[] = []) => {
     const names = await reserveBasenames(files, outDir, (file) => getOutputExtension(file, opts.format), requested)

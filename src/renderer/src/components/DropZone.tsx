@@ -157,7 +157,7 @@ export const DropZone: React.FC = () => {
           </div>
 
           <div className="mt-7 text-center">
-            <div className="mb-3 inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-white/45">
+            <div className="mb-3 inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-text-muted/70">
               <ShieldCheck size={12} strokeWidth={1.7} />
               Processed locally
             </div>
@@ -173,7 +173,7 @@ export const DropZone: React.FC = () => {
             <button onClick={handleBrowseFiles} className="dropzone-primary-action">
               <Files size={16} strokeWidth={1.75} />
               Browse files
-              <ArrowUpRight size={14} strokeWidth={1.7} className="text-black/45" />
+              <ArrowUpRight size={14} strokeWidth={1.7} className="text-accent-ink/55" />
             </button>
             <button onClick={handleBrowseFolder} className="dropzone-secondary-action">
               <FolderOpen size={16} strokeWidth={1.75} />

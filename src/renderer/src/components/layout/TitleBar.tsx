@@ -37,18 +37,21 @@ export const TitleBar: React.FC = () => {
       >
         <button
           onClick={() => window.api.minimizeWindow()}
+          aria-label="Minimize window"
           className="h-12 w-12 flex items-center justify-center text-text-muted hover:text-text hover:bg-white/8 transition-colors"
         >
           <Minus size={14} />
         </button>
         <button
           onClick={handleMaximize}
+          aria-label={isMaximized ? 'Restore window' : 'Maximize window'}
           className="h-12 w-12 flex items-center justify-center text-text-muted hover:text-text hover:bg-white/8 transition-colors"
         >
           <Square size={isMaximized ? 11 : 12} />
         </button>
         <button
           onClick={() => window.api.closeWindow()}
+          aria-label="Close window"
           className="h-12 w-12 flex items-center justify-center text-text-muted hover:text-white hover:bg-danger transition-colors"
         >
           <X size={14} />

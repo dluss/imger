@@ -90,6 +90,15 @@ export interface ImageMeta {
   size: number
 }
 
+export interface AppInfo {
+  version: string
+  electron: string
+  chromium: string
+  node: string
+  platform: NodeJS.Platform
+  arch: string
+}
+
 export interface ExifData {
   title: string
   description: string
@@ -117,6 +126,7 @@ export interface JobResult {
 }
 
 export interface ImgerApi {
+  getAppInfo(): Promise<AppInfo>
   minimizeWindow(): Promise<void>
   maximizeWindow(): Promise<void>
   closeWindow(): Promise<void>
@@ -129,6 +139,7 @@ export interface ImgerApi {
   isVideo(filePath: string): Promise<boolean>
   getPathForFile(file: File): string
   openOutputFolder(folderPath: string): Promise<string>
+  openExternal(url: string): Promise<void>
   inspectFile(filePath: string): Promise<FileInspection>
   compressImages(files: string[], opts: Record<string, unknown>, outDir: string, perFileBasenames?: string[]): Promise<JobResult[]>
   resizeImages(files: string[], opts: Record<string, unknown>, outDir: string, perFileBasenames?: string[]): Promise<JobResult[]>

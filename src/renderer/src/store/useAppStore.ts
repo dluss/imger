@@ -1,6 +1,8 @@
 import { create } from 'zustand'
+import { createJSONStorage, persist } from 'zustand/middleware'
 import type {
   AppMode,
+  ThemeId,
   FileItem,
   CompressSettings,
   ResizeSettings,
@@ -26,8 +28,11 @@ const savedCookieSource = (() => {
 
 interface AppState {
   mode: AppMode
+  theme: ThemeId
   files: FileItem[]
   outputDir: string
+  defaultOutputDir: string
+  rememberOutputDir: boolean
   isProcessing: boolean
   progress: number
   progressLabel: string
@@ -56,11 +61,14 @@ interface AppState {
 
   // Actions
   setMode: (mode: AppMode) => void
+  setTheme: (theme: ThemeId) => void
   addFiles: (items: FileItem[]) => void
   removeFile: (id: string) => void
   clearFiles: () => void
   updateFile: (id: string, update: Partial<FileItem>) => void
   setOutputDir: (dir: string) => void
+  setDefaultOutputDir: (dir: string) => void
+  setRememberOutputDir: (remember: boolean) => void
   setIsProcessing: (v: boolean) => void
   setProgress: (percent: number, label?: string) => void
   setSelectedFileId: (id: string | null) => void
@@ -79,10 +87,13 @@ interface AppState {
   removeDownload: (id: string) => void
 }
 
-export const useAppStore = create<AppState>((set) => ({
+export const useAppStore = create<AppState>()(persist((set) => ({
   mode: 'home',
+  theme: 'midnight',
   files: [],
   outputDir: '',
+  defaultOutputDir: '',
+  rememberOutputDir: true,
   isProcessing: false,
   progress: 0,
   progressLabel: '',
@@ -166,7 +177,9 @@ export const useAppStore = create<AppState>((set) => ({
       if (state.mode === mode) return state
 
       // Home is always accessible — just switch without touching files
-      if (mode === 'home') return { mode, progress: 0, progressLabel: '' }
+      if (mode === 'home' || mode === 'settings' || mode === 'about') {
+        return { mode, progress: 0, progressLabel: '' }
+      }
 
       // Rename and Download have no queue-kind constraint
       if (mode === 'rename' || mode === 'download') {
@@ -184,6 +197,10 @@ export const useAppStore = create<AppState>((set) => ({
       // outputPath info when peeking another tool. Re-running Process restarts them.
       return { mode, progress: 0, progressLabel: '' }
     }),
+  setTheme: (theme) => {
+    document.documentElement.dataset.theme = theme
+    set({ theme })
+  },
   addFiles: (items) =>
     set((s) => {
       const targetIsVideo = s.files[0]?.isVideo ?? items[0]?.isVideo
@@ -237,6 +254,12 @@ export const useAppStore = create<AppState>((set) => ({
       files: s.files.map((f) => (f.id === id ? { ...f, ...update } : f)),
     })),
   setOutputDir: (outputDir) => set({ outputDir }),
+  setDefaultOutputDir: (defaultOutputDir) =>
+    set((state) => ({
+      defaultOutputDir,
+      outputDir: defaultOutputDir || state.outputDir,
+    })),
+  setRememberOutputDir: (rememberOutputDir) => set({ rememberOutputDir }),
   setIsProcessing: (isProcessing) => set({ isProcessing }),
   setProgress: (progress, label) =>
     set({ progress, progressLabel: label ?? '' }),
@@ -277,4 +300,62 @@ export const useAppStore = create<AppState>((set) => ({
     })),
   removeDownload: (id) =>
     set((st) => ({ downloads: st.downloads.filter((d) => d.id !== id) })),
+}), {
+  name: 'imger.preferences.v1',
+  version: 1,
+  storage: createJSONStorage(() => localStorage),
+  partialize: (state) => ({
+    theme: state.theme,
+    outputDir: state.rememberOutputDir ? state.outputDir : '',
+    defaultOutputDir: state.defaultOutputDir,
+    rememberOutputDir: state.rememberOutputDir,
+    compressSettings: state.compressSettings,
+    resizeSettings: state.resizeSettings,
+    convertSettings: state.convertSettings,
+    extractSettings: state.extractSettings,
+    presetSettings: state.presetSettings,
+    metadataSettings: {
+      ...state.metadataSettings,
+      title: '',
+      description: '',
+      creator: '',
+      copyright: '',
+      keywords: '',
+      dateTaken: '',
+      latitude: '',
+      longitude: '',
+      cameraMake: '',
+      cameraModel: '',
+    },
+    renameSettings: state.renameSettings,
+    outputNaming: state.outputNaming,
+    downloadSettings: {
+      ...state.downloadSettings,
+      url: '',
+      customFilename: '',
+    },
+  }),
+  merge: (persistedState, currentState) => {
+    const saved = persistedState as Partial<AppState>
+    const defaultOutputDir = saved.defaultOutputDir ?? ''
+    const rememberOutputDir = saved.rememberOutputDir ?? true
+    const outputDir = defaultOutputDir || (rememberOutputDir ? saved.outputDir ?? '' : '')
+
+    return {
+      ...currentState,
+      ...saved,
+      mode: 'home',
+      files: [],
+      downloads: [],
+      isProcessing: false,
+      progress: 0,
+      progressLabel: '',
+      defaultOutputDir,
+      rememberOutputDir,
+      outputDir,
+    }
+  },
+  onRehydrateStorage: () => (state) => {
+    if (state) document.documentElement.dataset.theme = state.theme
+  },
 }))

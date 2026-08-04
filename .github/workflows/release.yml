@@ -1,8 +1,7 @@
 name: Release
 
-# Runs on:
-#   - Pushing a git tag starting with "v" (e.g. v1.1.0) — also drafts a GitHub Release
-#   - Manual trigger from the Actions tab (Run workflow)
+# A matching v* tag builds signed distributables and creates a draft release.
+# workflow_dispatch runs the same validation without publishing a release.
 on:
   push:
     tags:
@@ -10,12 +9,11 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write  # needed to create/attach to a GitHub Release
+  contents: write
 
 jobs:
   build:
     strategy:
-      # Don't cancel the Mac build if Windows fails (or vice versa)
       fail-fast: false
       matrix:
         include:
@@ -56,6 +54,29 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Verify release tag matches package version
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: npm run check:release-version
+
+      - name: Require macOS signing and notarization secrets
+        if: runner.os == 'macOS'
+        shell: bash
+        env:
+          MAC_CSC_LINK: ${{ secrets.MAC_CSC_LINK }}
+          MAC_CSC_KEY_PASSWORD: ${{ secrets.MAC_CSC_KEY_PASSWORD }}
+          APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+        run: |
+          missing=0
+          for name in MAC_CSC_LINK MAC_CSC_KEY_PASSWORD APPLE_API_KEY APPLE_API_KEY_ID APPLE_API_ISSUER; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Missing required GitHub secret: $name"
+              missing=1
+            fi
+          done
+          exit "$missing"
+
       - name: Verify source and dependency security
         run: |
           npm run typecheck
@@ -65,10 +86,26 @@ jobs:
       - name: Build ${{ matrix.name }} artifacts
         run: npm run ${{ matrix.script }}
         env:
-          # No signing certs configured — skip auto-discovery on both platforms.
-          CSC_IDENTITY_AUTO_DISCOVERY: false
-          # Surface a clean log; suppress the npm download progress bars.
+          CSC_IDENTITY_AUTO_DISCOVERY: ${{ runner.os == 'macOS' && 'true' || 'false' }}
+          CSC_LINK: ${{ runner.os == 'macOS' && secrets.MAC_CSC_LINK || '' }}
+          CSC_KEY_PASSWORD: ${{ runner.os == 'macOS' && secrets.MAC_CSC_KEY_PASSWORD || '' }}
+          APPLE_API_KEY: ${{ runner.os == 'macOS' && secrets.APPLE_API_KEY || '' }}
+          APPLE_API_KEY_ID: ${{ runner.os == 'macOS' && secrets.APPLE_API_KEY_ID || '' }}
+          APPLE_API_ISSUER: ${{ runner.os == 'macOS' && secrets.APPLE_API_ISSUER || '' }}
           npm_config_progress: false
+
+      - name: Verify macOS signature and notarization ticket
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          app_path="$(find dist -type d -name 'IMGer.app' -print -quit)"
+          if [ -z "$app_path" ]; then
+            echo "::error::Packaged IMGer.app was not found"
+            exit 1
+          fi
+          codesign --verify --deep --strict --verbose=2 "$app_path"
+          spctl --assess --verbose=2 --type execute "$app_path"
+          xcrun stapler validate "$app_path"
 
       - name: Smoke-test packaged media runtime
         run: npm run smoke:packaged

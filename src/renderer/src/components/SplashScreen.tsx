@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import iconUrl from '../assets/icon.png'
+import { useAppStore } from '../store/useAppStore'
+import { themeById } from '../lib/themes'
 
 interface SplashScreenProps {
   onDone: () => void
@@ -10,6 +12,7 @@ const EXIT_FADE_MS = 280
 
 export const SplashScreen: React.FC<SplashScreenProps> = ({ onDone }) => {
   const [leaving, setLeaving] = useState(false)
+  const theme = useAppStore((state) => state.theme)
 
   useEffect(() => {
     document.getElementById('initial-cover')?.remove()
@@ -40,7 +43,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ onDone }) => {
       role="status"
       aria-label="Starting IMGer"
     >
-      <div className="splash-sculpture" aria-hidden="true" />
+      <div className="splash-sculpture" style={{ backgroundImage: `url('${themeById(theme).hero}')` }} aria-hidden="true" />
       <div className="splash-vignette" aria-hidden="true" />
 
       <div className="splash-content">

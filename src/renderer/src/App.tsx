@@ -10,6 +10,8 @@ import { useAppStore } from './store/useAppStore'
 const SettingsPanel = lazy(() => import('./components/SettingsPanel').then((module) => ({ default: module.SettingsPanel })))
 const FileQueue = lazy(() => import('./components/FileQueue').then((module) => ({ default: module.FileQueue })))
 const DownloadView = lazy(() => import('./components/DownloadView').then((module) => ({ default: module.DownloadView })))
+const PreferencesView = lazy(() => import('./components/PreferencesView').then((module) => ({ default: module.PreferencesView })))
+const AboutView = lazy(() => import('./components/AboutView').then((module) => ({ default: module.AboutView })))
 
 const ViewFallback = () => <div className="flex-1 flex items-center justify-center text-[13px] text-text-muted">Loading tool…</div>
 
@@ -18,6 +20,9 @@ export const App: React.FC = () => {
   const hasFiles   = files.length > 0
   const isHome     = mode === 'home'
   const isDownload = mode === 'download'
+  const isSettings = mode === 'settings'
+  const isAbout = mode === 'about'
+  const isUtilityPage = isSettings || isAbout
   const [showSplash, setShowSplash] = useState(true)
   const handleSplashDone = useCallback(() => setShowSplash(false), [])
 
@@ -31,6 +36,10 @@ export const App: React.FC = () => {
           <Suspense fallback={<ViewFallback />}>
             {isHome
               ? <HomeScreen />
+              : isSettings
+                ? <PreferencesView />
+                : isAbout
+                  ? <AboutView />
               : isDownload
                 ? <DownloadView />
                 : hasFiles
@@ -38,10 +47,10 @@ export const App: React.FC = () => {
                   : <DropZone />}
           </Suspense>
         </main>
-        {/* Hide settings panel on Home only */}
-        {!isHome && <Suspense fallback={null}><SettingsPanel /></Suspense>}
+        {/* Tool options live beside workspaces; top-level utility pages use the full width. */}
+        {!isHome && !isUtilityPage && <Suspense fallback={null}><SettingsPanel /></Suspense>}
       </div>
-      <StatusBar />
+      {!isUtilityPage && <StatusBar />}
     </div>
   )
 }

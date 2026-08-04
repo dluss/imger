@@ -1,6 +1,7 @@
 import { contextBridge, ipcRenderer, webUtils } from 'electron'
 import type {
   DownloadCookieSource,
+  AppInfo,
   DownloadInfo,
   DownloadOptions,
   DownloadPlatform,
@@ -16,6 +17,7 @@ import type {
 } from '../shared/api'
 
 const api: ImgerApi = {
+  getAppInfo: (): Promise<AppInfo> => ipcRenderer.invoke('app:info'),
   // Window controls
   minimizeWindow: () => ipcRenderer.invoke('window:minimize'),
   maximizeWindow: () => ipcRenderer.invoke('window:maximize'),
@@ -35,6 +37,7 @@ const api: ImgerApi = {
   getPathForFile: (file: File): string => webUtils.getPathForFile(file),
   openOutputFolder: (folderPath: string): Promise<string> =>
     ipcRenderer.invoke('shell:openFolder', folderPath),
+  openExternal: (url: string): Promise<void> => ipcRenderer.invoke('shell:openExternal', url),
   inspectFile: (filePath: string): Promise<FileInspection> =>
     ipcRenderer.invoke('file:inspect', filePath),
 

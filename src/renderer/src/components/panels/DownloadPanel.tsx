@@ -231,7 +231,7 @@ export const DownloadPanel: React.FC = () => {
       <button
         onClick={canDownload ? handleDownload : !outputDir ? handlePickFolder : undefined}
         disabled={Boolean(outputDir && !canDownload)}
-        className={cn('w-full min-h-11 flex items-center justify-center gap-2 rounded-lg text-[14px] font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent', canDownload || !outputDir ? 'bg-accent hover:bg-accent-hover text-[#111114] cursor-pointer' : 'bg-white/8 text-text-subtle cursor-not-allowed')}
+        className={cn('w-full min-h-11 flex items-center justify-center gap-2 rounded-lg text-[14px] font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent', canDownload || !outputDir ? 'bg-accent hover:bg-accent-hover text-accent-ink cursor-pointer' : 'bg-white/8 text-text-subtle cursor-not-allowed')}
       >
         {isDownloading ? <><Loader2 size={14} className="animate-spin" /> Downloading...</>
           : !outputDir ? <><FolderOpen size={14} /> Choose save folder first</>
