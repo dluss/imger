@@ -17,7 +17,7 @@ const FORMAT_OPTIONS = [
 ]
 
 const inputClass = 'w-full rounded-md text-[13px] px-3 text-text transition-all resize-none'
-const inputStyle = { background: 'rgba(20,25,38,0.75)', border: '1px solid rgba(255,255,255,0.12)' }
+const inputStyle = { background: 'rgba(20,20,23,0.76)', border: '1px solid rgba(255,255,255,0.12)' }
 
 // ─── Field wrapper ────────────────────────────────────────────
 const Field: React.FC<{ label: string; hint?: string; children: React.ReactNode }> = ({
@@ -270,7 +270,7 @@ export const MetadataPanel: React.FC = () => {
                 active ? 'text-text' : 'text-text-subtle hover:text-text-muted'
               )}
               style={active ? {
-                background: 'rgba(91,109,245,0.18)',
+                background: 'rgba(255,255,255,0.14)',
                 boxShadow: '0 1px 3px rgba(0,0,0,0.4)',
               } : undefined}
             >
@@ -311,8 +311,8 @@ export const MetadataPanel: React.FC = () => {
           </p>
           <p className="text-[11px] text-text-subtle leading-snug">
             {metadataSettings.stripExisting
-              ? 'All original metadata will be removed — only fields below are kept'
-              : 'Only filled fields are updated — others are left as-is'}
+              ? 'All original metadata will be removed. Only fields below are kept.'
+              : 'Only filled fields are updated. Other fields stay unchanged.'}
           </p>
         </div>
       </button>
@@ -352,7 +352,7 @@ export const MetadataPanel: React.FC = () => {
               <div className="flex items-center gap-2">
                 <div
                   className="flex items-center gap-2 px-3 py-2 rounded-lg text-[12px] text-text-muted flex-1 min-w-0"
-                  style={{ background: 'rgba(91,109,245,0.08)', border: '1px solid rgba(91,109,245,0.18)' }}
+                  style={{ background: 'rgba(255,255,255,0.055)', border: '1px solid rgba(255,255,255,0.12)' }}
                 >
                   <span className="w-1.5 h-1.5 rounded-full bg-accent flex-shrink-0" />
                   <span className="truncate font-medium text-text">{selectedFile.name}</span>

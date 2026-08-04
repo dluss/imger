@@ -15,6 +15,15 @@ import type {
   OutputNamingSettings,
 } from '../types'
 
+const savedCookieSource = (() => {
+  try {
+    const value = localStorage.getItem('imger.download.cookieSource')
+    return value === 'chrome' || value === 'edge' || value === 'firefox' ? value : 'none'
+  } catch {
+    return 'none'
+  }
+})()
+
 interface AppState {
   mode: AppMode
   files: FileItem[]
@@ -131,6 +140,7 @@ export const useAppStore = create<AppState>((set) => ({
     noWatermark: false,
     audioOnly: false,
     customFilename: '',
+    cookieSource: savedCookieSource,
   },
   downloads: [],
   metadataSettings: {
@@ -252,7 +262,13 @@ export const useAppStore = create<AppState>((set) => ({
   updateOutputNaming: (s) =>
     set((st) => ({ outputNaming: { ...st.outputNaming, ...s } })),
   updateDownloadSettings: (s) =>
-    set((st) => ({ downloadSettings: { ...st.downloadSettings, ...s } })),
+    set((st) => {
+      const downloadSettings = { ...st.downloadSettings, ...s }
+      if (s.cookieSource) {
+        try { localStorage.setItem('imger.download.cookieSource', s.cookieSource) } catch { /* storage unavailable */ }
+      }
+      return { downloadSettings }
+    }),
   addDownload: (item) =>
     set((st) => ({ downloads: [item, ...st.downloads] })),
   updateDownload: (id, patch) =>

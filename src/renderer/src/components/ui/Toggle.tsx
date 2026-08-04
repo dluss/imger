@@ -28,7 +28,8 @@ export const Toggle: React.FC<ToggleProps> = ({ checked, onChange, label, descri
       >
         <div
           className={cn(
-            'absolute top-[3px] w-3.5 h-3.5 rounded-full bg-white shadow-sm transition-transform duration-150',
+            'absolute top-[3px] w-3.5 h-3.5 rounded-full shadow-sm transition-all duration-150',
+            checked ? 'bg-[#111114]' : 'bg-white',
             checked ? 'translate-x-[19px]' : 'translate-x-[3px]'
           )}
         />

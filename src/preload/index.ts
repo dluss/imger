@@ -1,32 +1,21 @@
 import { contextBridge, ipcRenderer, webUtils } from 'electron'
+import type {
+  DownloadCookieSource,
+  DownloadInfo,
+  DownloadOptions,
+  DownloadPlatform,
+  DownloadProgressEvent,
+  DownloadResult,
+  DownloaderStatus,
+  ExifData,
+  FileInspection,
+  FrameOptions,
+  ImgerApi,
+  JobResult,
+  ProgressEvent,
+} from '../shared/api'
 
-export interface ProgressEvent {
-  index: number
-  total: number
-  file: string
-  percent: number
-}
-
-export interface CompressOptions {
-  quality?: number
-  format?: string
-}
-
-export interface ResizeOptions {
-  width?: number
-  height?: number
-  fit?: 'contain' | 'cover' | 'fill' | 'inside' | 'outside'
-  crop?: boolean
-  format?: string
-}
-
-export interface FrameOptions {
-  format?: 'png' | 'jpg'
-  timestamp?: string
-  quality?: number
-}
-
-const api = {
+const api: ImgerApi = {
   // Window controls
   minimizeWindow: () => ipcRenderer.invoke('window:minimize'),
   maximizeWindow: () => ipcRenderer.invoke('window:maximize'),
@@ -46,28 +35,30 @@ const api = {
   getPathForFile: (file: File): string => webUtils.getPathForFile(file),
   openOutputFolder: (folderPath: string): Promise<string> =>
     ipcRenderer.invoke('shell:openFolder', folderPath),
+  inspectFile: (filePath: string): Promise<FileInspection> =>
+    ipcRenderer.invoke('file:inspect', filePath),
 
   // Image operations
   compressImages: (
     files: string[],
-    opts: CompressOptions,
+    opts: Record<string, unknown>,
     outDir: string,
     perFileBasenames?: string[]
-  ): Promise<unknown[]> => ipcRenderer.invoke('image:compress', files, opts, outDir, perFileBasenames),
+  ): Promise<JobResult[]> => ipcRenderer.invoke('image:compress', files, opts, outDir, perFileBasenames),
 
   resizeImages: (
     files: string[],
-    opts: ResizeOptions,
+    opts: Record<string, unknown>,
     outDir: string,
     perFileBasenames?: string[]
-  ): Promise<unknown[]> => ipcRenderer.invoke('image:resize', files, opts, outDir, perFileBasenames),
+  ): Promise<JobResult[]> => ipcRenderer.invoke('image:resize', files, opts, outDir, perFileBasenames),
 
   convertImages: (
     files: string[],
     targetFormat: string,
     outDir: string,
     perFileBasenames?: string[]
-  ): Promise<unknown[]> =>
+  ): Promise<JobResult[]> =>
     ipcRenderer.invoke(
       'image:convert',
       files,
@@ -89,58 +80,56 @@ const api = {
     files: string[],
     opts: FrameOptions,
     outDir: string
-  ): Promise<unknown[]> => ipcRenderer.invoke('video:extractFrame', files, opts, outDir),
+  ): Promise<JobResult[]> => ipcRenderer.invoke('video:extractFrame', files, opts, outDir),
 
   getVideoThumbnail: (filePath: string): Promise<string> =>
     ipcRenderer.invoke('video:thumbnail', filePath),
+  getVideoFramePreview: (filePath: string, timestamp: string): Promise<string> =>
+    ipcRenderer.invoke('video:framePreview', filePath, timestamp),
   getFileSize: (filePath: string): Promise<number> =>
     ipcRenderer.invoke('file:getSize', filePath),
 
   // Download operations
-  detectPlatform: (url: string): Promise<string> =>
+  detectPlatform: (url: string): Promise<DownloadPlatform> =>
     ipcRenderer.invoke('download:detectPlatform', url),
-  fetchVideoInfo: (url: string): Promise<{ title: string; thumbnail: string }> =>
-    ipcRenderer.invoke('download:fetchTitle', url),
+  fetchVideoInfo: (url: string, cookieSource: DownloadCookieSource = 'none'): Promise<DownloadInfo> =>
+    ipcRenderer.invoke('download:fetchInfo', url, cookieSource),
+  getDownloaderStatus: (): Promise<DownloaderStatus> =>
+    ipcRenderer.invoke('download:status'),
+  updateDownloader: (): Promise<DownloaderStatus> =>
+    ipcRenderer.invoke('download:update'),
   startDownload: (
     id: string, url: string,
-    opts: { quality: string; noWatermark: boolean; audioOnly: boolean; customFilename?: string },
+    opts: DownloadOptions,
     outDir: string
-  ): Promise<{ outPath: string; title: string; error?: string }> =>
+  ): Promise<DownloadResult> =>
     ipcRenderer.invoke('download:start', id, url, opts, outDir),
+  cancelDownload: (id: string): Promise<boolean> =>
+    ipcRenderer.invoke('download:cancel', id),
   onDownloadProgress: (
-    callback: (e: { id: string; percent: number; speed: string; eta: string }) => void
+    callback: (e: DownloadProgressEvent) => void
   ): (() => void) => {
-    const handler = (_ev: Electron.IpcRendererEvent, data: { id: string; percent: number; speed: string; eta: string }) => callback(data)
+    const handler = (_ev: Electron.IpcRendererEvent, data: DownloadProgressEvent) => callback(data)
     ipcRenderer.on('download:progress', handler)
     return () => ipcRenderer.removeListener('download:progress', handler)
   },
   onDownloadDone: (
-    callback: (e: { id: string; outPath: string; title: string; error?: string }) => void
+    callback: (e: DownloadResult & { id: string }) => void
   ): (() => void) => {
-    const handler = (_ev: Electron.IpcRendererEvent, data: { id: string; outPath: string; title: string; error?: string }) => callback(data)
+    const handler = (_ev: Electron.IpcRendererEvent, data: DownloadResult & { id: string }) => callback(data)
     ipcRenderer.on('download:done', handler)
     return () => ipcRenderer.removeListener('download:done', handler)
   },
 
   // Metadata operations
-  readExif: (filePath: string): Promise<{
-    title: string; description: string; creator: string; copyright: string
-    keywords: string; width: number; height: number; format: string; size: number
-    dateTaken: string; gpsLat: number | null; gpsLon: number | null
-    cameraMake: string; cameraModel: string
-  }> => ipcRenderer.invoke('image:readExif', filePath),
+  readExif: (filePath: string): Promise<ExifData> => ipcRenderer.invoke('image:readExif', filePath),
 
   writeMetadata: (
     files: string[],
-    opts: {
-      title?: string; description?: string; creator?: string; copyright?: string
-      keywords?: string; dateTaken?: string; latitude?: string; longitude?: string
-      cameraMake?: string; cameraModel?: string
-      format?: string; quality?: number; overwrite?: boolean; clearAll?: boolean
-    },
+    opts: Record<string, unknown>,
     outDir: string,
     perFileBasenames?: string[]
-  ): Promise<unknown[]> =>
+  ): Promise<JobResult[]> =>
     ipcRenderer.invoke('image:writeMetadata', files, opts, outDir, perFileBasenames),
 
   getExifDate: (filePath: string): Promise<string> =>
@@ -149,7 +138,7 @@ const api = {
   renameFiles: (
     jobs: { src: string; targetName: string }[],
     opts: { inPlace: boolean; outDir: string }
-  ): Promise<{ src: string; outPath: string; error?: string; skipped?: boolean }[]> =>
+  ): Promise<JobResult[]> =>
     ipcRenderer.invoke('rename:files', jobs, opts),
 
   // Progress events
@@ -162,4 +151,4 @@ const api = {
 
 contextBridge.exposeInMainWorld('api', api)
 
-export type Api = typeof api
+export type Api = ImgerApi

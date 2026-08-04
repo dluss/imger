@@ -1,18 +1,75 @@
-import React, { useState, useRef, useCallback } from 'react'
+import React, { useState, useRef, useCallback, useEffect } from 'react'
 import { Trash2, CheckCheck, Plus, Upload, AlertTriangle } from 'lucide-react'
 import { useAppStore } from '../store/useAppStore'
 import { FileQueueItem } from './FileQueueItem'
 import { PreviewPanel } from './PreviewPanel'
-import { cn, createFileItem, isVideoFile } from '../lib/utils'
+import { cn, isVideoFile } from '../lib/utils'
+import { addAndInspectFiles } from '../lib/fileInspection'
+import { parseTimecode } from '../lib/timecode'
 
 export const FileQueue: React.FC = () => {
-  const { files, clearFiles, addFiles, outputDir, setOutputDir, setSelectedFileId, mode } = useAppStore()
-  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const files = useAppStore((state) => state.files)
+  const clearFiles = useAppStore((state) => state.clearFiles)
+  const addFiles = useAppStore((state) => state.addFiles)
+  const updateFile = useAppStore((state) => state.updateFile)
+  const outputDir = useAppStore((state) => state.outputDir)
+  const setOutputDir = useAppStore((state) => state.setOutputDir)
+  const setSelectedFileId = useAppStore((state) => state.setSelectedFileId)
+  const mode = useAppStore((state) => state.mode)
+  const extractTimestamp = useAppStore((state) => state.extractSettings.timestamp)
+  const [selectedId, setSelectedId] = useState<string | null>(() =>
+    mode === 'extract' ? files[0]?.id ?? null : null
+  )
   const [isDragOver, setIsDragOver] = useState(false)
   const [nameFilter, setNameFilter] = useState('')
   const [typeFilter, setTypeFilter] = useState('all')
   const [sizeSort, setSizeSort] = useState<'none' | 'asc' | 'desc'>('none')
   const dragCounter = useRef(0)
+  const framePreviewRequest = useRef(0)
+  const videoFileKey = files
+    .filter((file) => file.isVideo)
+    .map((file) => `${file.id}:${file.path}:${file.duration ?? ''}`)
+    .join('|')
+
+  useEffect(() => {
+    if (mode !== 'extract') return
+    const seconds = parseTimecode(extractTimestamp)
+    if (seconds === null) return
+
+    const requestId = ++framePreviewRequest.current
+    const timer = window.setTimeout(async () => {
+      const targets = files.filter((file) =>
+        file.isVideo && (!file.duration || seconds <= file.duration)
+      )
+      targets.forEach((file) => updateFile(file.id, {
+        framePreviewLoading: true,
+        framePreviewError: undefined,
+      }))
+
+      const results = await Promise.all(targets.map(async (file) => ({
+        id: file.id,
+        preview: await window.api.getVideoFramePreview(file.path, extractTimestamp).catch(() => ''),
+      })))
+      if (framePreviewRequest.current !== requestId) return
+
+      results.forEach(({ id, preview }) => updateFile(id, preview
+        ? {
+            framePreview: preview,
+            framePreviewTimestamp: extractTimestamp,
+            framePreviewLoading: false,
+            framePreviewError: undefined,
+          }
+        : {
+            framePreviewLoading: false,
+            framePreviewError: 'No frame is available at this position.',
+          }))
+    }, 260)
+
+    return () => {
+      window.clearTimeout(timer)
+      if (framePreviewRequest.current === requestId) framePreviewRequest.current += 1
+    }
+  }, [mode, extractTimestamp, videoFileKey, updateFile])
 
   const uniqueExts = [...new Set(files.map((f) => f.ext))].sort()
 
@@ -43,28 +100,8 @@ export const FileQueue: React.FC = () => {
   )
 
   const processDroppedPaths = useCallback(async (paths: string[]) => {
-    const items = await Promise.all(
-      paths.map(async (p) => {
-        const item = createFileItem(p)
-        if (!item.isVideo) {
-          try {
-            item.preview = await window.api.getImagePreview(p)
-            const meta = await window.api.getImageMeta(p)
-            item.size = meta.size
-            item.width = meta.width
-            item.height = meta.height
-          } catch {}
-        } else {
-          try {
-            item.preview = await window.api.getVideoThumbnail(p)
-            item.size = await window.api.getFileSize(p)
-          } catch {}
-        }
-        return item
-      })
-    )
-    addFiles(items)
-  }, [addFiles])
+    await addAndInspectFiles(paths, addFiles, updateFile)
+  }, [addFiles, updateFile])
 
   const handleAddMore = async () => {
     const paths = await window.api.selectFiles()
@@ -235,9 +272,9 @@ export const FileQueue: React.FC = () => {
       {isDragOver && (
         <div className="absolute inset-0 z-50 flex items-center justify-center pointer-events-none"
           style={{
-            background: 'rgba(59, 130, 246, 0.08)',
+            background: 'rgba(255, 255, 255, 0.06)',
             backdropFilter: 'blur(2px)',
-            border: '2px dashed rgba(59, 130, 246, 0.5)',
+            border: '2px dashed rgba(236, 236, 233, 0.42)',
             borderRadius: 0,
           }}
         >

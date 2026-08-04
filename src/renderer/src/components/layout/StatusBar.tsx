@@ -3,9 +3,10 @@ import { FolderOpen, FolderSearch, Play, Loader2, ChevronRight } from 'lucide-re
 import { useAppStore } from '../../store/useAppStore'
 import { formatBytes } from '../../lib/utils'
 import { useProcessing } from '../../hooks/useProcessing'
+import { parseTimecode } from '../../lib/timecode'
 
 export const StatusBar: React.FC = () => {
-  const { files, outputDir, isProcessing, progress, progressLabel, setOutputDir, mode: currentMode, renameSettings } = useAppStore()
+  const { files, outputDir, isProcessing, progress, progressLabel, setOutputDir, mode: currentMode, renameSettings, extractSettings } = useAppStore()
   const { process } = useProcessing()
 
   const imageFiles = files.filter((f) => !f.isVideo)
@@ -26,7 +27,13 @@ export const StatusBar: React.FC = () => {
 
   const mode = currentMode
   const renameInPlace = mode === 'rename' && renameSettings.target === 'inPlace'
-  const canProcess = files.length > 0 && !isProcessing && mode !== 'home' && (renameInPlace || !!outputDir)
+  const extractTimestamp = parseTimecode(extractSettings.timestamp)
+  const shortestVideo = Math.min(...videoFiles.map((file) => file.duration ?? Number.POSITIVE_INFINITY))
+  const extractTimestampValid = mode !== 'extract' || (
+    extractTimestamp !== null &&
+    (shortestVideo === Number.POSITIVE_INFINITY || extractTimestamp <= shortestVideo)
+  )
+  const canProcess = files.length > 0 && !isProcessing && mode !== 'home' && extractTimestampValid && (renameInPlace || !!outputDir)
 
   return (
     <div className="glass flex items-center gap-3 px-4 border-t flex-shrink-0" style={{ height: 52 }}>
@@ -62,7 +69,7 @@ export const StatusBar: React.FC = () => {
       {files.length > 0 && (
         <span className="text-[12px] text-text-muted flex-shrink-0 tabular-nums">
           {fileLabel}
-          {totalSize > 0 && <span className="text-text-subtle"> · {formatBytes(totalSize)}</span>}
+          {totalSize > 0 && <span className="text-text-subtle"> - {formatBytes(totalSize)}</span>}
         </span>
       )}
 
@@ -84,7 +91,7 @@ export const StatusBar: React.FC = () => {
         className={[
           'flex-shrink-0 h-8 px-4 rounded-md text-[13px] font-semibold flex items-center gap-2 transition-colors',
           canProcess
-            ? 'bg-accent hover:bg-accent-hover text-white'
+            ? 'bg-accent hover:bg-accent-hover text-[#111114]'
             : 'bg-white/8 text-text-subtle cursor-not-allowed',
         ].join(' ')}
       >

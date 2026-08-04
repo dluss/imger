@@ -46,15 +46,15 @@ export const CompressPanel: React.FC = () => {
 
       <div className="rounded-lg bg-white/6 border border-white/10 p-4 flex flex-col gap-2">
         {[
-          { fmt: 'JPEG', desc: 'Advanced encoding — big size reduction at any quality' },
-          { fmt: 'PNG',  desc: 'Lossless palette optimization — no quality loss' },
+          { fmt: 'JPEG', desc: 'Advanced encoding, big size reduction at any quality' },
+          { fmt: 'PNG',  desc: 'Lossless palette optimization, no quality loss' },
           { fmt: 'WebP', desc: 'Best size-to-quality ratio for photos & graphics' },
-          { fmt: 'AVIF', desc: 'Next-gen codec — smallest files, widest HDR support' },
+          { fmt: 'AVIF', desc: 'Next-gen codec with small files and wide HDR support' },
         ].map(({ fmt, desc }) => (
           <div key={fmt} className="flex items-start gap-2.5">
             <span
               className="text-[10px] font-bold tracking-wide rounded px-1.5 py-0.5 flex-shrink-0 mt-px w-11 text-center"
-              style={{ background: 'rgba(91,109,245,0.15)', color: 'rgba(160,170,255,0.9)' }}
+              style={{ background: 'rgba(255,255,255,0.09)', color: 'rgba(232,232,228,0.9)' }}
             >
               {fmt}
             </span>

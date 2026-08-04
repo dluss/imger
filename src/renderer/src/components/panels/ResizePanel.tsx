@@ -82,7 +82,7 @@ export const ResizePanel: React.FC = () => {
                 ? 'bg-accent-subtle border border-accent/25 text-accent'
                 : 'bg-white/6 border border-white/10 text-text-muted hover:text-text hover:border-white/20'
             )}
-            title={lockAspect ? 'Proportional — click for exact dimensions' : 'Exact — click for proportional'}
+            title={lockAspect ? 'Proportional. Click for exact dimensions.' : 'Exact. Click for proportional sizing.'}
           >
             {lockAspect ? <Lock size={11} /> : <Unlock size={11} />}
             {lockAspect ? 'Proportional' : 'Exact'}
@@ -107,7 +107,7 @@ export const ResizePanel: React.FC = () => {
                 widthDisabled ? 'text-text-subtle/30 cursor-not-allowed' : 'text-text'
               )}
               style={{
-                background: widthDisabled ? 'rgba(20,25,38,0.4)' : 'rgba(20,25,38,0.75)',
+                background: widthDisabled ? 'rgba(20,20,23,0.4)' : 'rgba(20,20,23,0.76)',
                 border: `1px solid ${widthDisabled ? 'rgba(255,255,255,0.05)' : 'rgba(255,255,255,0.12)'}`,
               }}
             />
@@ -142,7 +142,7 @@ export const ResizePanel: React.FC = () => {
                 heightDisabled ? 'text-text-subtle/30 cursor-not-allowed' : 'text-text'
               )}
               style={{
-                background: heightDisabled ? 'rgba(20,25,38,0.4)' : 'rgba(20,25,38,0.75)',
+                background: heightDisabled ? 'rgba(20,20,23,0.4)' : 'rgba(20,20,23,0.76)',
                 border: `1px solid ${heightDisabled ? 'rgba(255,255,255,0.05)' : 'rgba(255,255,255,0.12)'}`,
               }}
             />
@@ -154,7 +154,7 @@ export const ResizePanel: React.FC = () => {
           <Info size={12} className={cn('flex-shrink-0 mt-0.5', lockAspect ? 'text-accent/50' : 'text-text-subtle/50')} />
           <p className="text-[12px] text-text-subtle leading-relaxed">
             {lockAspect
-              ? 'Set width or height — the other axis is calculated automatically per image to preserve proportions.'
+              ? 'Set width or height. The other axis is calculated automatically to preserve proportions.'
               : 'Both dimensions are applied exactly. Choose a fit mode to control how the image fills the target area.'}
           </p>
         </div>

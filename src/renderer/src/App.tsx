@@ -1,14 +1,17 @@
-import React, { useState, useCallback } from 'react'
+import React, { Suspense, lazy, useState, useCallback } from 'react'
 import { TitleBar } from './components/layout/TitleBar'
 import { Sidebar } from './components/layout/Sidebar'
 import { StatusBar } from './components/layout/StatusBar'
-import { SettingsPanel } from './components/SettingsPanel'
 import { HomeScreen } from './components/HomeScreen'
 import { DropZone } from './components/DropZone'
-import { FileQueue } from './components/FileQueue'
-import { DownloadView } from './components/DownloadView'
 import { SplashScreen } from './components/SplashScreen'
 import { useAppStore } from './store/useAppStore'
+
+const SettingsPanel = lazy(() => import('./components/SettingsPanel').then((module) => ({ default: module.SettingsPanel })))
+const FileQueue = lazy(() => import('./components/FileQueue').then((module) => ({ default: module.FileQueue })))
+const DownloadView = lazy(() => import('./components/DownloadView').then((module) => ({ default: module.DownloadView })))
+
+const ViewFallback = () => <div className="flex-1 flex items-center justify-center text-[13px] text-text-muted">Loading tool…</div>
 
 export const App: React.FC = () => {
   const { files, mode } = useAppStore()
@@ -24,20 +27,19 @@ export const App: React.FC = () => {
       <TitleBar />
       <div className="flex flex-1 min-h-0">
         <Sidebar />
-        <main
-          className="flex-1 min-w-0 flex flex-col overflow-hidden"
-          style={{ background: 'rgba(4, 6, 10, 0.48)', backdropFilter: 'blur(40px) saturate(1.8)', WebkitBackdropFilter: 'blur(40px) saturate(1.8)' }}
-        >
-          {isHome
-            ? <HomeScreen />
-            : isDownload
-              ? <DownloadView />
-              : hasFiles
-                ? <FileQueue />
-                : <DropZone />}
+        <main className="workspace-surface flex-1 min-w-0 flex flex-col overflow-hidden">
+          <Suspense fallback={<ViewFallback />}>
+            {isHome
+              ? <HomeScreen />
+              : isDownload
+                ? <DownloadView />
+                : hasFiles
+                  ? <FileQueue />
+                  : <DropZone />}
+          </Suspense>
         </main>
         {/* Hide settings panel on Home only */}
-        {!isHome && <SettingsPanel />}
+        {!isHome && <Suspense fallback={null}><SettingsPanel /></Suspense>}
       </div>
       <StatusBar />
     </div>

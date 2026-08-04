@@ -60,8 +60,6 @@ export interface RenameJobResult {
   skipped?: boolean
 }
 
-export type DownloadPlatform = 'youtube' | 'tiktok' | 'instagram' | 'other'
-export type DownloadQuality = 'best' | '1080p' | '720p' | '480p' | '360p' | 'audio'
 export type DownloadStatus = 'idle' | 'checking' | 'downloading' | 'done' | 'error'
 
 export interface DownloadSettings {
@@ -70,6 +68,7 @@ export interface DownloadSettings {
   noWatermark: boolean
   audioOnly: boolean
   customFilename: string
+  cookieSource: DownloadCookieSource
 }
 
 export interface DownloadItem {
@@ -81,6 +80,8 @@ export interface DownloadItem {
   status: DownloadStatus
   progress: number
   speed: string
+  eta?: string
+  phase?: DownloadProgressPhase
   outputPath?: string
   error?: string
 }
@@ -119,7 +120,12 @@ export interface FileItem {
   size: number
   width?: number
   height?: number
+  duration?: number
   preview?: string
+  framePreview?: string
+  framePreviewTimestamp?: string
+  framePreviewLoading?: boolean
+  framePreviewError?: string
   status: FileStatus
   outputPath?: string
   outputSize?: number
@@ -171,3 +177,11 @@ export interface JobResult {
   outputSize?: number
   error?: string
 }
+import type {
+  DownloadCookieSource,
+  DownloadPlatform,
+  DownloadProgressPhase,
+  DownloadQuality,
+} from '../../../shared/api'
+
+export type { DownloadCookieSource, DownloadPlatform, DownloadProgressPhase, DownloadQuality }

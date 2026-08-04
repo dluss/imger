@@ -13,7 +13,7 @@ import {
 
 const TOKEN_CHIPS: { token: string; title: string }[] = [
   { token: '{name}',            title: 'Original filename without extension' },
-  { token: '{n}',               title: 'Sequence number — uses Start / Step / Pad below' },
+  { token: '{n}',               title: 'Sequence number using Start, Step and Pad below' },
   { token: '{n:03}',            title: 'Sequence number padded to 3 digits (001, 002, …)' },
   { token: '{date}',            title: 'File date (EXIF DateTaken if available, else modified time)' },
   { token: '{date:YYYY-MM-DD}', title: 'File date in custom format' },
@@ -24,7 +24,7 @@ const TOKEN_CHIPS: { token: string; title: string }[] = [
 ]
 
 const SEPARATOR_CHIPS: { value: string; label: string; title: string }[] = [
-  { value: '-', label: '–', title: 'Dash separator' },
+  { value: '-', label: '-', title: 'Dash separator' },
   { value: '_', label: '_', title: 'Underscore separator' },
   { value: '.', label: '·', title: 'Dot separator' },
   { value: ' ', label: '␣', title: 'Space separator' },
@@ -307,7 +307,7 @@ export const OutputNamingSection: React.FC = () => {
                       type="number"
                       value={outputNaming.counterPad}
                       onChange={(e) => updateOutputNaming({ counterPad: parseInt(e.target.value, 10) || 1 })}
-                      title="Minimum digits — shorter numbers get leading zeros."
+                      title="Minimum digits. Shorter numbers get leading zeros."
                       className="glass-input h-9 px-3 rounded-md text-[13px] text-text border tabular-nums"
                     />
                   </label>

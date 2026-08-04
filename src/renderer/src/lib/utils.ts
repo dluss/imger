@@ -39,6 +39,11 @@ export function isVideoFile(filePath: string): boolean {
   return videoExts.includes(getExtension(filePath))
 }
 
+export function isImageFile(filePath: string): boolean {
+  const imageExts = ['jpg', 'jpeg', 'png', 'webp', 'avif', 'gif', 'tiff', 'tif', 'bmp', 'heic', 'heif']
+  return imageExts.includes(getExtension(filePath))
+}
+
 export function createFileItem(filePath: string, size = 0): FileItem {
   const name = getBaseName(filePath)
   const ext = getExtension(filePath)

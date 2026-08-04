@@ -1,17 +1,29 @@
-import React, { useCallback, useState, useRef, useEffect } from 'react'
-import { Upload, FolderOpen, Files } from 'lucide-react'
-import { cn, createFileItem, isVideoFile } from '../lib/utils'
+import React, { useCallback, useEffect, useRef, useState } from 'react'
+import {
+  AlertCircle,
+  ArrowUpRight,
+  Files,
+  Film,
+  FolderOpen,
+  Image as ImageIcon,
+  ShieldCheck,
+  Upload,
+} from 'lucide-react'
+import { isImageFile, isVideoFile } from '../lib/utils'
+import { addAndInspectFiles } from '../lib/fileInspection'
 import { useAppStore } from '../store/useAppStore'
 
 export const DropZone: React.FC = () => {
-  const { addFiles, mode } = useAppStore()
+  const addFiles = useAppStore((state) => state.addFiles)
+  const updateFile = useAppStore((state) => state.updateFile)
+  const mode = useAppStore((state) => state.mode)
   const [isDragOver, setIsDragOver] = useState(false)
+  const [notice, setNotice] = useState('')
   const dragCounter = useRef(0)
 
-  // Reset drag state whenever window loses focus (dialogs, alt-tab, etc.)
   useEffect(() => {
-    const reset = (e?: Event) => {
-      e?.preventDefault()
+    const reset = (event?: Event) => {
+      event?.preventDefault()
       dragCounter.current = 0
       setIsDragOver(false)
     }
@@ -27,79 +39,65 @@ export const DropZone: React.FC = () => {
 
   const filterPathsByMode = useCallback(
     (paths: string[]) => {
-      if (mode === 'extract') return paths.filter((p) => isVideoFile(p))
+      if (mode === 'extract') return paths.filter((path) => isVideoFile(path))
       if (mode !== 'home' && mode !== 'download' && mode !== 'rename') {
-        return paths.filter((p) => !isVideoFile(p))
+        return paths.filter((path) => isImageFile(path))
       }
-      return paths
+      return paths.filter((path) => isImageFile(path) || isVideoFile(path))
     },
     [mode]
   )
 
   const processDroppedPaths = useCallback(
     async (paths: string[]) => {
-      const items = await Promise.all(
-        paths.map(async (p) => {
-          const item = createFileItem(p)
-          if (!item.isVideo) {
-            try {
-              item.preview = await window.api.getImagePreview(p)
-              const meta = await window.api.getImageMeta(p)
-              item.size = meta.size
-              item.width = meta.width
-              item.height = meta.height
-            } catch {}
-          } else {
-            try {
-              item.preview = await window.api.getVideoThumbnail(p)
-              item.size = await window.api.getFileSize(p)
-            } catch {}
-          }
-          return item
-        })
-      )
-      addFiles(items)
+      setNotice('')
+      await addAndInspectFiles(paths, addFiles, updateFile)
     },
-    [addFiles]
+    [addFiles, updateFile]
   )
 
-  const resolveNativePaths = useCallback((files: File[]) => {
-    return files
-      .map((file) => {
-        const nativePath = window.api.getPathForFile(file)
-        return nativePath || (file as File & { path?: string }).path || ''
-      })
-      .filter((p) => Boolean(p) && !p.startsWith('./'))
-  }, [])
+  const resolveNativePaths = useCallback((files: File[]) => files
+    .map((file) => {
+      const nativePath = window.api.getPathForFile(file)
+      return nativePath || (file as File & { path?: string }).path || ''
+    })
+    .filter((path) => Boolean(path) && !path.startsWith('./')), [])
 
-  const handleDragEnter = (e: React.DragEvent) => {
-    e.preventDefault()
-    if (!e.dataTransfer.types.includes('Files')) return
-    dragCounter.current++
+  const unsupportedMessage = mode === 'extract'
+    ? 'No supported video files were found.'
+    : 'No supported image files were found.'
+
+  const handleDragEnter = (event: React.DragEvent) => {
+    event.preventDefault()
+    if (!event.dataTransfer.types.includes('Files')) return
+    dragCounter.current += 1
+    setNotice('')
     setIsDragOver(true)
   }
 
-  const handleDragLeave = (e: React.DragEvent) => {
-    e.preventDefault()
-    dragCounter.current--
+  const handleDragLeave = (event: React.DragEvent) => {
+    event.preventDefault()
+    dragCounter.current -= 1
     if (dragCounter.current <= 0) {
       dragCounter.current = 0
       setIsDragOver(false)
     }
   }
 
-  const handleDragOver = (e: React.DragEvent) => {
-    e.preventDefault()
+  const handleDragOver = (event: React.DragEvent) => {
+    event.preventDefault()
+    event.dataTransfer.dropEffect = 'copy'
   }
 
-  const handleDrop = async (e: React.DragEvent) => {
-    e.preventDefault()
+  const handleDrop = async (event: React.DragEvent) => {
+    event.preventDefault()
     dragCounter.current = 0
     setIsDragOver(false)
-    const files = Array.from(e.dataTransfer.files || [])
+    const files = Array.from(event.dataTransfer.files || [])
     if (files.length === 0) return
     const paths = filterPathsByMode(resolveNativePaths(files))
     if (paths.length > 0) await processDroppedPaths(paths)
+    else setNotice(unsupportedMessage)
   }
 
   const handleBrowseFolder = async () => {
@@ -107,12 +105,34 @@ export const DropZone: React.FC = () => {
     if (!folder) return
     const scanned = filterPathsByMode(await window.api.scanFolder(folder))
     if (scanned.length > 0) await processDroppedPaths(scanned)
+    else setNotice(mode === 'extract' ? 'This folder has no supported videos.' : 'This folder has no supported images.')
   }
 
   const handleBrowseFiles = async () => {
     const picked = await window.api.selectFiles()
-    if (picked.length > 0) await processDroppedPaths(picked)
+    if (picked.length === 0) return
+    const supported = filterPathsByMode(picked)
+    if (supported.length > 0) await processDroppedPaths(supported)
+    else setNotice(mode === 'extract' ? 'Choose a supported video file.' : 'Choose a supported image file.')
   }
+
+  const title = isDragOver
+    ? 'Release to add media'
+    : mode === 'extract'
+      ? 'Choose a video frame'
+      : mode === 'rename'
+        ? 'Bring your files in'
+        : 'Bring your images in'
+  const description = mode === 'extract'
+    ? 'Drop videos here, then scrub to the exact frame you want to export.'
+    : mode === 'rename'
+      ? 'Drop images or videos here to organize and rename them in one pass.'
+      : 'Drop images here to compress, resize, convert, or prepare them for export.'
+  const formats = mode === 'extract'
+    ? 'MP4 · MOV · AVI · MKV · WEBM'
+    : mode === 'rename'
+      ? 'IMAGES · VIDEO'
+      : 'JPG · PNG · HEIC · WEBP · AVIF'
 
   return (
     <div
@@ -120,62 +140,59 @@ export const DropZone: React.FC = () => {
       onDragLeave={handleDragLeave}
       onDragOver={handleDragOver}
       onDrop={handleDrop}
-      className="flex-1 h-full flex flex-col items-center justify-center"
+      className="flex h-full flex-1 flex-col items-center justify-center px-6 py-8"
     >
-      <div className="flex flex-col items-center gap-7 w-full max-w-md px-8">
-        <div
-          className={cn(
-            'glass-light w-full rounded-2xl border-2 border-dashed flex flex-col items-center justify-center gap-4 py-14 px-10 transition-all duration-150',
-            isDragOver
-              ? 'border-accent/60 bg-accent/10'
-              : 'border-white/12'
-          )}
-        >
-          <div
-            className={cn(
-              'w-24 h-24 rounded-2xl flex items-center justify-center transition-colors',
-              isDragOver ? 'bg-accent text-white' : 'bg-white/8 text-text-muted'
-            )}
-          >
-            <Upload size={44} strokeWidth={1.5} />
+      <div className="w-full max-w-[540px]">
+        <section className="dropzone-shell" data-dragging={isDragOver} aria-labelledby="dropzone-title">
+          <div className="dropzone-media-stack" aria-hidden="true">
+            <span className="dropzone-media-card dropzone-media-card--left">
+              <ImageIcon size={20} strokeWidth={1.5} />
+            </span>
+            <span className="dropzone-media-card dropzone-media-card--right">
+              <Film size={20} strokeWidth={1.5} />
+            </span>
+            <span className="dropzone-media-card dropzone-media-card--front">
+              <Upload size={27} strokeWidth={1.55} />
+            </span>
           </div>
 
-          <div className="text-center">
-            <p className="text-[16px] font-semibold text-text mb-1.5">
-              {isDragOver
-                ? 'Release to add files'
-                : mode === 'extract'
-                  ? 'Drop videos here'
-                  : mode === 'rename'
-                    ? 'Drop files here'
-                    : 'Drop images here'}
-            </p>
-            <p className="text-[13px] text-text-muted leading-relaxed">
-              {mode === 'extract'
-                ? 'MP4 · MOV · AVI · MKV · WebM and more'
-                : mode === 'rename'
-                  ? 'Any images or videos'
-                  : 'JPG · PNG · WebP · AVIF · GIF · TIFF'}
+          <div className="mt-7 text-center">
+            <div className="mb-3 inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-white/45">
+              <ShieldCheck size={12} strokeWidth={1.7} />
+              Processed locally
+            </div>
+            <h2 id="dropzone-title" className="text-[21px] font-semibold tracking-[-0.035em] text-text">
+              {title}
+            </h2>
+            <p className="mx-auto mt-2 max-w-[390px] text-[13px] leading-relaxed text-text-muted">
+              {description}
             </p>
           </div>
-        </div>
 
-        <div className="flex items-center gap-3 w-full">
-          <button
-            onClick={handleBrowseFiles}
-            className="flex-1 h-10 flex items-center justify-center gap-2 rounded-xl glass-light border border-white/10 hover:border-white/20 text-text text-[14px] font-medium transition-colors"
-          >
-            <Files size={16} strokeWidth={1.75} />
-            Browse files
-          </button>
-          <button
-            onClick={handleBrowseFolder}
-            className="flex-1 h-10 flex items-center justify-center gap-2 rounded-xl glass-light border border-white/10 hover:border-white/20 text-text text-[14px] font-medium transition-colors"
-          >
-            <FolderOpen size={16} strokeWidth={1.75} />
-            Browse folder
-          </button>
-        </div>
+          <div className="mt-6 flex w-full items-center justify-center gap-2.5">
+            <button onClick={handleBrowseFiles} className="dropzone-primary-action">
+              <Files size={16} strokeWidth={1.75} />
+              Browse files
+              <ArrowUpRight size={14} strokeWidth={1.7} className="text-black/45" />
+            </button>
+            <button onClick={handleBrowseFolder} className="dropzone-secondary-action">
+              <FolderOpen size={16} strokeWidth={1.75} />
+              Browse folder
+            </button>
+          </div>
+
+          <div className="dropzone-format-row">
+            <span>Drop anywhere in this panel</span>
+            <span>{formats}</span>
+          </div>
+        </section>
+
+        {notice && (
+          <div className="mt-3 flex items-center justify-center gap-2 text-[12px] text-warning" role="status" aria-live="polite">
+            <AlertCircle size={14} strokeWidth={1.7} />
+            {notice}
+          </div>
+        )}
       </div>
     </div>
   )

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { X, Film, Image as ImageIcon } from 'lucide-react'
 import { cn, formatBytes } from '../lib/utils'
+import { formatTimelineTime, parseTimecode } from '../lib/timecode'
 import type { FileItem } from '../types'
 
 interface PreviewPanelProps {
@@ -55,7 +56,10 @@ export const PreviewPanel: React.FC<PreviewPanelProps> = ({ file, onClose }) => 
       .finally(() => setExifLoading(false))
   }, [file.path, file.isVideo])
 
-  const previewSrc = outputPreview || file.preview || null
+  const previewSrc = file.framePreview || outputPreview || file.preview || null
+  const previewSeconds = file.framePreviewTimestamp
+    ? parseTimecode(file.framePreviewTimestamp)
+    : null
   const saved =
     file.outputSize != null && file.size > 0
       ? Math.round(((file.size - file.outputSize) / file.size) * 100)
@@ -70,7 +74,9 @@ export const PreviewPanel: React.FC<PreviewPanelProps> = ({ file, onClose }) => 
     <div className="glass w-72 border-l flex flex-col flex-shrink-0">
       {/* Header */}
       <div className="flex items-center justify-between px-4 py-3 flex-shrink-0" style={{ borderBottom: '1px solid rgba(255,255,255,0.07)' }}>
-        <span className="text-[12px] font-semibold uppercase tracking-[0.1em] text-text-subtle">Preview</span>
+        <span className="text-[12px] font-semibold uppercase tracking-[0.1em] text-text-subtle">
+          {file.isVideo ? 'Frame preview' : 'Preview'}
+        </span>
         <button
           onClick={onClose}
           className="w-7 h-7 flex items-center justify-center rounded-md text-text-muted hover:text-text hover:bg-white/8 transition-colors"
@@ -82,7 +88,11 @@ export const PreviewPanel: React.FC<PreviewPanelProps> = ({ file, onClose }) => 
       {/* Thumbnail */}
       <div className="relative overflow-hidden flex-shrink-0 bg-black/30" style={{ height: 200, borderBottom: '1px solid rgba(255,255,255,0.07)' }}>
         {previewSrc ? (
-          <img src={previewSrc} alt={file.name} className="w-full h-full object-contain" />
+          <img
+            src={previewSrc}
+            alt={file.framePreview ? `Frame from ${file.name}` : file.name}
+            className="w-full h-full object-contain"
+          />
         ) : file.isVideo ? (
           <div className="w-full h-full flex flex-col items-center justify-center gap-2 text-text-subtle text-[13px]">
             <Film size={28} className="text-text-muted" />No preview
@@ -91,6 +101,19 @@ export const PreviewPanel: React.FC<PreviewPanelProps> = ({ file, onClose }) => 
           <div className="w-full h-full flex flex-col items-center justify-center gap-2 text-text-subtle text-[13px]">
             <ImageIcon size={28} className="text-text-muted" />No preview
           </div>
+        )}
+
+        {file.framePreviewLoading && (
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/45 backdrop-blur-[2px]" aria-live="polite">
+            <span className="h-5 w-5 animate-spin rounded-full border-2 border-white/20 border-t-white/85" />
+            <span className="text-[11px] font-medium text-white/70">Rendering selected frame</span>
+          </div>
+        )}
+
+        {previewSeconds !== null && !file.framePreviewLoading && (
+          <span className="absolute bottom-2 right-2 rounded-md border border-white/10 bg-black/70 px-2 py-1 font-mono text-[10px] tabular-nums text-white/80 backdrop-blur-md">
+            {formatTimelineTime(previewSeconds)}
+          </span>
         )}
       </div>
 
@@ -112,6 +135,18 @@ export const PreviewPanel: React.FC<PreviewPanelProps> = ({ file, onClose }) => 
             <div className="flex justify-between text-[13px]">
               <span className="text-text-muted">Dimensions</span>
               <span className="text-text">{exif.width} × {exif.height}</span>
+            </div>
+          ) : null}
+          {file.isVideo && file.duration ? (
+            <div className="flex justify-between text-[13px]">
+              <span className="text-text-muted">Duration</span>
+              <span className="font-mono text-text tabular-nums">{formatTimelineTime(file.duration)}</span>
+            </div>
+          ) : null}
+          {file.isVideo && previewSeconds !== null ? (
+            <div className="flex justify-between text-[13px]">
+              <span className="text-text-muted">Selected frame</span>
+              <span className="font-mono text-text tabular-nums">{formatTimelineTime(previewSeconds)}</span>
             </div>
           ) : null}
           {file.outputSize != null && (

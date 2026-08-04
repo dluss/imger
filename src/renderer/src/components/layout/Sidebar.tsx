@@ -61,14 +61,14 @@ export const Sidebar: React.FC = () => {
             disabled
               ? 'text-text-subtle/50 cursor-not-allowed'
               : active
-                ? 'text-accent'
+                ? 'text-text'
                 : 'text-text-muted hover:bg-white/6 hover:text-text'
           )}
           style={active ? {
-            background: 'rgba(91, 109, 245, 0.12)',
+            background: 'rgba(255, 255, 255, 0.08)',
             backdropFilter: 'blur(8px)',
             WebkitBackdropFilter: 'blur(8px)',
-            boxShadow: 'inset 2px 0 0 rgba(91, 109, 245, 0.85)',
+            boxShadow: 'inset 2px 0 0 rgba(236, 236, 233, 0.8)',
           } : undefined}
         >
           <Icon size={18} strokeWidth={active ? 2.25 : 1.75} />
@@ -79,7 +79,7 @@ export const Sidebar: React.FC = () => {
         {!expanded && (
           <div className="absolute left-[calc(100%+6px)] top-1/2 -translate-y-1/2 z-[100] pointer-events-none opacity-0 group-hover/item:opacity-100 transition-opacity duration-100">
             <div className="glass border text-text text-[12px] px-2.5 py-1.5 rounded-md shadow-md whitespace-nowrap">
-              {disabled ? `${item.label} · ${conflictMsg}` : item.label}
+              {disabled ? `${item.label} - ${conflictMsg}` : item.label}
             </div>
           </div>
         )}

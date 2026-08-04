@@ -1,12 +1,15 @@
 import { ipcMain, BrowserWindow, dialog, app, shell } from 'electron'
 import path from 'path'
 import fs from 'fs/promises'
+import { availableParallelism } from 'os'
 import {
   compressImage,
   resizeImage,
   convertImage,
   getPreview,
   getImageMeta,
+  getOutputExtension,
+  inspectImage,
   readExif,
   writeMetadata,
   getExifDate,
@@ -17,45 +20,102 @@ import {
   type WriteMetadataOptions,
 } from '../processors/image.processor'
 import { renameFile, type RenameJob, type RenameOptions } from '../processors/rename.processor'
-import { extractFirstFrame, getVideoThumbnail, type FrameOptions } from '../processors/video.processor'
-import { downloadVideo, fetchVideoInfo, detectPlatform, type DownloadOptions } from '../processors/downloader'
+import { extractFirstFrame, getVideoDuration, getVideoFramePreview, getVideoThumbnail } from '../processors/video.processor'
+import {
+  cancelDownload,
+  detectPlatform,
+  downloadVideo,
+  fetchVideoInfo,
+  getDownloaderStatus,
+  updateDownloader,
+} from '../processors/downloader'
+import { createLimiter, mapWithConcurrency } from '../lib/concurrency'
+import type { DownloadCookieSource, DownloadOptions, FileInspection, FrameOptions, JobResult } from '../../shared/api'
 
-const IMAGE_EXTS = new Set(['.jpg', '.jpeg', '.png', '.webp', '.avif', '.gif', '.tiff', '.bmp'])
+const IMAGE_EXTS = new Set(['.jpg', '.jpeg', '.png', '.webp', '.avif', '.gif', '.tiff', '.bmp', '.heic', '.heif'])
 const VIDEO_EXTS = new Set(['.mp4', '.mov', '.avi', '.mkv', '.webm', '.flv', '.wmv', '.m4v', '.3gp', '.ts', '.mts', '.mpeg', '.mpg'])
+const IMAGE_CONCURRENCY = Math.min(4, Math.max(1, Math.floor(availableParallelism() / 2)))
+const runImageTask = createLimiter(IMAGE_CONCURRENCY)
+const runFfmpegTask = createLimiter(2)
+const runInspection = createLimiter(4)
+
+function cleanBasename(value: string): string {
+  return path.basename(value).replace(/[<>:"/\\|?*\u0000-\u001f]/g, ' ').replace(/[. ]+$/g, '').trim() || 'output'
+}
+
+async function reserveBasenames(
+  files: string[],
+  outDir: string,
+  extensionFor: (file: string, index: number) => string,
+  requested: readonly (string | undefined)[] = []
+): Promise<string[]> {
+  const used = new Set<string>()
+  const results: string[] = []
+  for (let index = 0; index < files.length; index++) {
+    const sourceBase = path.basename(files[index], path.extname(files[index]))
+    const root = cleanBasename(requested[index] || sourceBase)
+    const ext = extensionFor(files[index], index).replace(/^\./, '')
+    let attempt = 1
+    let candidateBase = root
+    while (true) {
+      const candidate = path.join(outDir, `${candidateBase}.${ext}`)
+      const key = path.resolve(candidate).toLowerCase()
+      let exists = used.has(key)
+      if (!exists) {
+        try {
+          await fs.access(candidate)
+          exists = true
+        } catch {
+          exists = false
+        }
+      }
+      if (!exists) {
+        used.add(key)
+        results.push(candidateBase)
+        break
+      }
+      attempt += 1
+      candidateBase = `${root}-${attempt}`
+    }
+  }
+  return results
+}
 
 export function registerIpcHandlers(win: BrowserWindow): void {
-  // ── Window controls ────────────────────────────────────────
+  const sendProgress = (file: string, completed: number, total: number) => {
+    win.webContents.send('progress', {
+      index: completed,
+      total,
+      file,
+      percent: Math.round((completed / total) * 100),
+    })
+  }
+
+  const runFileBatch = <R>(files: string[], concurrency: number, worker: (file: string, index: number) => Promise<R>) =>
+    mapWithConcurrency(files, concurrency, worker, (file, _index, completed) => sendProgress(file, completed, files.length))
+
   ipcMain.handle('window:minimize', () => win.minimize())
-  ipcMain.handle('window:maximize', () => {
-    if (win.isMaximized()) win.unmaximize()
-    else win.maximize()
-  })
+  ipcMain.handle('window:maximize', () => win.isMaximized() ? win.unmaximize() : win.maximize())
   ipcMain.handle('window:close', () => win.close())
   ipcMain.handle('window:isMaximized', () => win.isMaximized())
 
-  // ── Dialogs ────────────────────────────────────────────────
   ipcMain.handle('dialog:selectFolder', async () => {
-    const result = await dialog.showOpenDialog(win, {
-      properties: ['openDirectory'],
-      title: 'Select Folder',
-    })
+    const result = await dialog.showOpenDialog(win, { properties: ['openDirectory'], title: 'Select Folder' })
     return result.canceled ? null : result.filePaths[0]
   })
-
   ipcMain.handle('dialog:selectFiles', async () => {
-    const allExts = [...IMAGE_EXTS, ...VIDEO_EXTS].map((e) => e.slice(1))
+    const allExts = [...IMAGE_EXTS, ...VIDEO_EXTS].map((ext) => ext.slice(1))
     const result = await dialog.showOpenDialog(win, {
       properties: ['openFile', 'multiSelections'],
       title: 'Select Images & Videos',
       filters: [
         { name: 'Images & Videos', extensions: allExts },
-        { name: 'Images', extensions: [...IMAGE_EXTS].map((e) => e.slice(1)) },
-        { name: 'Videos', extensions: [...VIDEO_EXTS].map((e) => e.slice(1)) },
+        { name: 'Images', extensions: [...IMAGE_EXTS].map((ext) => ext.slice(1)) },
+        { name: 'Videos', extensions: [...VIDEO_EXTS].map((ext) => ext.slice(1)) },
       ],
     })
     return result.canceled ? [] : result.filePaths
   })
-
   ipcMain.handle('dialog:selectOutputFolder', async () => {
     const result = await dialog.showOpenDialog(win, {
       properties: ['openDirectory', 'createDirectory'],
@@ -64,230 +124,101 @@ export function registerIpcHandlers(win: BrowserWindow): void {
     return result.canceled ? null : result.filePaths[0]
   })
 
-  // ── File system ────────────────────────────────────────────
-  ipcMain.handle('file:scanFolder', async (_e, folderPath: string) => {
+  ipcMain.handle('file:scanFolder', async (_event, folderPath: string) => {
     const results: string[] = []
-    async function scan(dir: string): Promise<void> {
-      try {
-        const entries = await fs.readdir(dir, { withFileTypes: true })
-        await Promise.all(
-          entries.map(async (entry) => {
-            const full = path.join(dir, entry.name)
-            if (entry.isDirectory()) {
-              await scan(full)
-            } else {
-              const ext = path.extname(entry.name).toLowerCase()
-              if (IMAGE_EXTS.has(ext) || VIDEO_EXTS.has(ext)) {
-                results.push(full)
-              }
-            }
-          })
-        )
-      } catch {
-        // skip unreadable directories
-      }
+    const pending = [folderPath]
+    while (pending.length > 0) {
+      const batch = pending.splice(0, 8)
+      await Promise.all(batch.map(async (directory) => {
+        try {
+          const entries = await fs.readdir(directory, { withFileTypes: true })
+          for (const entry of entries) {
+            const fullPath = path.join(directory, entry.name)
+            if (entry.isDirectory()) pending.push(fullPath)
+            else if (IMAGE_EXTS.has(path.extname(entry.name).toLowerCase()) || VIDEO_EXTS.has(path.extname(entry.name).toLowerCase())) results.push(fullPath)
+          }
+        } catch {
+          // Unreadable folders are intentionally skipped.
+        }
+      }))
     }
-    await scan(folderPath)
+    return results
+  })
+  ipcMain.handle('file:getDefaultOutput', () => path.join(app.getPath('pictures'), 'Imger Output'))
+  ipcMain.handle('file:isVideo', (_event, filePath: string) => VIDEO_EXTS.has(path.extname(filePath).toLowerCase()))
+  ipcMain.handle('file:getSize', async (_event, filePath: string) => fs.stat(filePath).then((stat) => stat.size).catch(() => 0))
+  ipcMain.handle('file:inspect', async (_event, filePath: string): Promise<FileInspection> => runInspection(async () => {
+    const isVideo = VIDEO_EXTS.has(path.extname(filePath).toLowerCase())
+    try {
+      if (isVideo) {
+        const [stat, preview, duration] = await Promise.all([
+          fs.stat(filePath),
+          runFfmpegTask(() => getVideoThumbnail(filePath, app.getPath('temp'))),
+          runFfmpegTask(() => getVideoDuration(filePath)),
+        ])
+        return { path: filePath, isVideo, size: stat.size, preview, duration: duration || undefined }
+      }
+      const inspection = await inspectImage(filePath)
+      return { path: filePath, isVideo, ...inspection }
+    } catch (error) {
+      return { path: filePath, isVideo, size: 0, preview: '', error: error instanceof Error ? error.message : String(error) }
+    }
+  }))
+  ipcMain.handle('shell:openFolder', (_event, folderPath: string) => shell.openPath(folderPath))
+
+  ipcMain.handle('image:compress', async (_event, files: string[], opts: CompressOptions, outDir: string, requested: string[] = []) => {
+    const names = await reserveBasenames(files, outDir, (file) => getOutputExtension(file, opts.format), requested)
+    return runFileBatch(files, IMAGE_CONCURRENCY, (file, index) => runImageTask(() => compressImage(file, outDir, { ...opts, outputBasename: names[index] })))
+  })
+  ipcMain.handle('image:resize', async (_event, files: string[], opts: ResizeOptions, outDir: string, requested: string[] = []) => {
+    const names = await reserveBasenames(files, outDir, (file) => getOutputExtension(file, opts.format), requested)
+    return runFileBatch(files, IMAGE_CONCURRENCY, (file, index) => runImageTask(() => resizeImage(file, outDir, { ...opts, outputBasename: names[index] })))
+  })
+  ipcMain.handle('image:convert', async (_event, files: string[], targetFormat: OutputFormat, outDir: string, perFileOpts: ConvertOptions[] = []) => {
+    const names = await reserveBasenames(files, outDir, () => targetFormat === 'jpeg' ? 'jpg' : targetFormat, perFileOpts.map((opts) => opts.outputBasename))
+    return runFileBatch(files, IMAGE_CONCURRENCY, (file, index) => runImageTask(() => convertImage(file, outDir, targetFormat, { outputBasename: names[index] })))
+  })
+  ipcMain.handle('image:preview', (_event, filePath: string) => getPreview(filePath))
+  ipcMain.handle('image:meta', (_event, filePath: string) => getImageMeta(filePath))
+
+  ipcMain.handle('video:extractFrame', async (_event, files: string[], opts: FrameOptions, outDir: string) => {
+    const fmt = opts.format ?? 'png'
+    const requested = files.map((file) => `${path.basename(file, path.extname(file))}_frame`)
+    const names = await reserveBasenames(files, outDir, () => fmt, requested)
+    return runFileBatch(files, 2, (file, index) => runFfmpegTask(() => extractFirstFrame(file, outDir, { ...opts, outputBasename: names[index] })))
+  })
+  ipcMain.handle('video:thumbnail', (_event, filePath: string) => runFfmpegTask(() => getVideoThumbnail(filePath, app.getPath('temp'))))
+  ipcMain.handle('video:framePreview', (_event, filePath: string, timestamp: string) =>
+    runFfmpegTask(() => getVideoFramePreview(filePath, app.getPath('temp'), timestamp)))
+
+  ipcMain.handle('image:readExif', (_event, filePath: string) => readExif(filePath))
+  ipcMain.handle('image:exifDate', (_event, filePath: string) => getExifDate(filePath))
+  ipcMain.handle('image:writeMetadata', async (_event, files: string[], opts: WriteMetadataOptions, outDir: string, requested: string[] = []) => {
+    if (opts.overwrite) {
+      return runFileBatch(files, 1, (file, index) => runImageTask(() => writeMetadata(file, outDir, requested[index] ? { ...opts, outputBasename: requested[index] } : opts)))
+    }
+    const names = await reserveBasenames(files, outDir, (file) => getOutputExtension(file, opts.format), requested)
+    return runFileBatch(files, IMAGE_CONCURRENCY, (file, index) => runImageTask(() => writeMetadata(file, outDir, { ...opts, outputBasename: names[index] })))
+  })
+
+  ipcMain.handle('rename:files', async (_event, jobs: RenameJob[], opts: RenameOptions) => {
+    const results: JobResult[] = []
+    for (let index = 0; index < jobs.length; index++) {
+      const result = await renameFile(jobs[index], opts)
+      results.push(result)
+      sendProgress(jobs[index].src, index + 1, jobs.length)
+    }
     return results
   })
 
-  ipcMain.handle('file:getDefaultOutput', () => {
-    return path.join(app.getPath('pictures'), 'Imger Output')
+  ipcMain.handle('download:detectPlatform', (_event, url: string) => detectPlatform(url))
+  ipcMain.handle('download:fetchInfo', (_event, url: string, cookieSource: DownloadCookieSource = 'none') => fetchVideoInfo(url, cookieSource))
+  ipcMain.handle('download:status', () => getDownloaderStatus())
+  ipcMain.handle('download:update', () => updateDownloader())
+  ipcMain.handle('download:cancel', (_event, id: string) => cancelDownload(id))
+  ipcMain.handle('download:start', async (_event, id: string, url: string, opts: DownloadOptions, outDir: string) => {
+    const result = await downloadVideo(id, url, outDir, opts, (progress) => win.webContents.send('download:progress', { id, ...progress }))
+    win.webContents.send('download:done', { id, ...result })
+    return result
   })
-
-  ipcMain.handle('file:isVideo', (_e, filePath: string) => {
-    return VIDEO_EXTS.has(path.extname(filePath).toLowerCase())
-  })
-
-  ipcMain.handle('shell:openFolder', (_e, folderPath: string) => {
-    return shell.openPath(folderPath)
-  })
-
-  // ── Image operations ───────────────────────────────────────
-  ipcMain.handle(
-    'image:compress',
-    async (
-      _e,
-      files: string[],
-      opts: CompressOptions,
-      outDir: string,
-      perFileBasenames: string[] = []
-    ) => {
-      console.log('[image:compress] outDir=%s files=%o opts=%o', outDir, files, opts)
-      const results = []
-      for (let i = 0; i < files.length; i++) {
-        const fileOpts: CompressOptions = perFileBasenames[i]
-          ? { ...opts, outputBasename: perFileBasenames[i] }
-          : opts
-        const r = await compressImage(files[i], outDir, fileOpts)
-        console.log('[image:compress] src=%s out=%s error=%s', files[i], r.outPath, r.error ?? '')
-        results.push(r)
-        win.webContents.send('progress', {
-          index: i + 1,
-          total: files.length,
-          file: files[i],
-          percent: Math.round(((i + 1) / files.length) * 100),
-        })
-      }
-      return results
-    }
-  )
-
-  ipcMain.handle(
-    'image:resize',
-    async (
-      _e,
-      files: string[],
-      opts: ResizeOptions,
-      outDir: string,
-      perFileBasenames: string[] = []
-    ) => {
-      console.log('[image:resize] outDir=%s files=%o opts=%o', outDir, files, opts)
-      const results = []
-      for (let i = 0; i < files.length; i++) {
-        const fileOpts: ResizeOptions = perFileBasenames[i]
-          ? { ...opts, outputBasename: perFileBasenames[i] }
-          : opts
-        const r = await resizeImage(files[i], outDir, fileOpts)
-        console.log('[image:resize] src=%s out=%s error=%s', files[i], r.outPath, r.error ?? '')
-        results.push(r)
-        win.webContents.send('progress', {
-          index: i + 1,
-          total: files.length,
-          file: files[i],
-          percent: Math.round(((i + 1) / files.length) * 100),
-        })
-      }
-      return results
-    }
-  )
-
-  ipcMain.handle(
-    'image:convert',
-    async (
-      _e,
-      files: string[],
-      targetFormat: OutputFormat,
-      outDir: string,
-      perFileOpts: ConvertOptions[] = []
-    ) => {
-      console.log('[image:convert] outDir=%s files=%o targetFormat=%s', outDir, files, targetFormat)
-      const results = []
-      for (let i = 0; i < files.length; i++) {
-        const r = await convertImage(files[i], outDir, targetFormat, perFileOpts[i] ?? {})
-        console.log('[image:convert] src=%s out=%s error=%s', files[i], r.outPath, r.error ?? '')
-        results.push(r)
-        win.webContents.send('progress', {
-          index: i + 1,
-          total: files.length,
-          file: files[i],
-          percent: Math.round(((i + 1) / files.length) * 100),
-        })
-      }
-      return results
-    }
-  )
-
-  ipcMain.handle('image:preview', (_e, filePath: string) => getPreview(filePath))
-  ipcMain.handle('image:meta', (_e, filePath: string) => getImageMeta(filePath))
-
-  // ── Video operations ───────────────────────────────────────
-  ipcMain.handle(
-    'video:extractFrame',
-    async (_e, files: string[], opts: FrameOptions, outDir: string) => {
-      console.log('[video:extractFrame] outDir=%s files=%o opts=%o', outDir, files, opts)
-      const results = []
-      for (let i = 0; i < files.length; i++) {
-        const r = await extractFirstFrame(files[i], outDir, opts)
-        console.log('[video:extractFrame] src=%s out=%s error=%s', files[i], r.outPath, r.error ?? '')
-        results.push(r)
-        win.webContents.send('progress', {
-          index: i + 1,
-          total: files.length,
-          file: files[i],
-          percent: Math.round(((i + 1) / files.length) * 100),
-        })
-      }
-      return results
-    }
-  )
-
-  ipcMain.handle('video:thumbnail', (_e, filePath: string) =>
-    getVideoThumbnail(filePath, app.getPath('temp'))
-  )
-
-  ipcMain.handle('file:getSize', async (_e, filePath: string) => {
-    try {
-      const stat = await fs.stat(filePath)
-      return stat.size
-    } catch {
-      return 0
-    }
-  })
-
-  // ── Metadata operations ────────────────────────────────────
-  ipcMain.handle('image:readExif', (_e, filePath: string) => readExif(filePath))
-  ipcMain.handle('image:exifDate', (_e, filePath: string) => getExifDate(filePath))
-
-  // ── Rename operations ──────────────────────────────────────
-  ipcMain.handle(
-    'rename:files',
-    async (_e, jobs: RenameJob[], opts: RenameOptions) => {
-      const results = []
-      for (let i = 0; i < jobs.length; i++) {
-        const r = await renameFile(jobs[i], opts)
-        results.push(r)
-        win.webContents.send('progress', {
-          index: i + 1,
-          total: jobs.length,
-          file: jobs[i].src,
-          percent: Math.round(((i + 1) / jobs.length) * 100),
-        })
-      }
-      return results
-    }
-  )
-
-  // ── Download operations ────────────────────────────────────
-  ipcMain.handle('download:detectPlatform', (_e, url: string) => detectPlatform(url))
-
-  ipcMain.handle('download:fetchTitle', (_e, url: string) => fetchVideoInfo(url))
-
-  ipcMain.handle(
-    'download:start',
-    async (_e, id: string, url: string, opts: DownloadOptions, outDir: string) => {
-      const result = await downloadVideo(url, outDir, opts, (progress) => {
-        win.webContents.send('download:progress', { id, ...progress })
-      })
-      win.webContents.send('download:done', { id, ...result })
-      return result
-    }
-  )
-
-  ipcMain.handle(
-    'image:writeMetadata',
-    async (
-      _e,
-      files: string[],
-      opts: WriteMetadataOptions,
-      outDir: string,
-      perFileBasenames: string[] = []
-    ) => {
-      const results = []
-      for (let i = 0; i < files.length; i++) {
-        const fileOpts: WriteMetadataOptions = perFileBasenames[i]
-          ? { ...opts, outputBasename: perFileBasenames[i] }
-          : opts
-        const r = await writeMetadata(files[i], outDir, fileOpts)
-        results.push(r)
-        win.webContents.send('progress', {
-          index: i + 1,
-          total: files.length,
-          file: files[i],
-          percent: Math.round(((i + 1) / files.length) * 100),
-        })
-      }
-      return results
-    }
-  )
 }

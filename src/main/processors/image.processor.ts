@@ -1,4 +1,5 @@
 import { createRequire } from 'module'
+import { Worker } from 'worker_threads'
 import path from 'path'
 import fs from 'fs/promises'
 
@@ -6,6 +7,9 @@ const require = createRequire(import.meta.url)
 const sharp = require('sharp') as typeof import('sharp').default
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const exifr = require('exifr') as any
+const heicDecoderPath = require.resolve('heic-decode')
+
+const HEIC_EXTENSIONS = new Set(['.heic', '.heif'])
 
 export type OutputFormat = 'jpg' | 'jpeg' | 'png' | 'webp' | 'avif' | 'gif' | 'tiff'
 
@@ -32,6 +36,83 @@ export interface JobResult {
   error?: string
 }
 
+export function isHeicPath(src: string): boolean {
+  return HEIC_EXTENSIONS.has(path.extname(src).toLowerCase())
+}
+
+export function getOutputExtension(src: string, requested?: OutputFormat): string {
+  if (requested) return requested === 'jpeg' ? 'jpg' : requested
+  if (isHeicPath(src)) return 'jpg'
+  const extension = path.extname(src).toLowerCase().slice(1)
+  return extension === 'jpeg' ? 'jpg' : extension
+}
+
+async function openImage(src: string): Promise<ReturnType<typeof sharp>> {
+  if (!isHeicPath(src)) return sharp(src)
+
+  const encoded = await fs.readFile(src)
+  const decoded = await decodeHeicOffThread(encoded)
+  const pixels = Buffer.from(decoded.data)
+  return sharp(pixels, {
+    raw: {
+      width: decoded.width,
+      height: decoded.height,
+      channels: 4,
+    },
+  })
+}
+
+interface WorkerDecodedImage {
+  width: number
+  height: number
+  data: ArrayBuffer
+}
+
+function decodeHeicOffThread(encoded: Buffer): Promise<WorkerDecodedImage> {
+  return new Promise((resolve, reject) => {
+    const worker = new Worker(`
+      const { parentPort, workerData } = require('worker_threads');
+      const decode = require(workerData.decoderPath);
+      parentPort.once('message', async (encoded) => {
+        try {
+          const decoded = await decode({ buffer: Buffer.from(encoded) });
+          const pixels = new Uint8ClampedArray(decoded.data);
+          parentPort.postMessage({ width: decoded.width, height: decoded.height, data: pixels.buffer }, [pixels.buffer]);
+        } catch (error) {
+          parentPort.postMessage({ error: error instanceof Error ? error.message : String(error) });
+        }
+      });
+    `, {
+      eval: true,
+      workerData: { decoderPath: heicDecoderPath },
+    })
+    let settled = false
+    const timer = setTimeout(() => finish(new Error('HEIC decoding timed out after 30 seconds.')), 30_000)
+    timer.unref()
+
+    const finish = (error?: Error, result?: WorkerDecodedImage) => {
+      if (settled) return
+      settled = true
+      clearTimeout(timer)
+      void worker.terminate()
+      if (error) reject(error)
+      else if (result) resolve(result)
+    }
+
+    worker.once('message', (message: WorkerDecodedImage & { error?: string }) => {
+      if (message.error) finish(new Error(message.error))
+      else finish(undefined, message)
+    })
+    worker.once('error', (error) => finish(error))
+    worker.once('exit', (code) => {
+      if (!settled && code !== 0) finish(new Error(`HEIC decoder worker exited with code ${code}.`))
+    })
+
+    const transferable = Uint8Array.from(encoded).buffer
+    worker.postMessage(transferable, [transferable])
+  })
+}
+
 export async function compressImage(
   src: string,
   outDir: string,
@@ -42,12 +123,12 @@ export async function compressImage(
     const extRaw = path.extname(src).toLowerCase().slice(1)
     const ext = extRaw === 'jpg' ? 'jpeg' : extRaw
     const name = opts.outputBasename || path.basename(src, path.extname(src))
-    const outFormat: OutputFormat = opts.format ?? (ext as OutputFormat)
+    const outFormat: OutputFormat = opts.format ?? (isHeicPath(src) ? 'jpeg' : (ext as OutputFormat))
     const outExt = outFormat === 'jpeg' ? 'jpg' : outFormat
 
     await fs.mkdir(outDir, { recursive: true })
 
-    let pipeline = sharp(src)
+    let pipeline = await openImage(src)
 
     switch (outFormat) {
       case 'png':
@@ -112,12 +193,12 @@ export async function resizeImage(
   try {
     const ext = path.extname(src)
     const name = opts.outputBasename || path.basename(src, ext)
-    const outFormat = opts.format
-    const outExt = outFormat ? (outFormat === 'jpeg' ? 'jpg' : outFormat) : ext.slice(1)
+    const outFormat = opts.format ?? (isHeicPath(src) ? 'jpeg' : undefined)
+    const outExt = getOutputExtension(src, outFormat)
 
     await fs.mkdir(outDir, { recursive: true })
 
-    let pipeline = sharp(src)
+    let pipeline = await openImage(src)
 
     if (opts.crop && opts.width && opts.height) {
       pipeline = pipeline.resize(opts.width, opts.height, {
@@ -166,7 +247,7 @@ export async function convertImage(
 
     await fs.mkdir(outDir, { recursive: true })
 
-    const pipeline = applyFormat(sharp(src), targetFormat)
+    const pipeline = applyFormat(await openImage(src), targetFormat)
     outPath = await resolveOutputPath(src, outDir, name, outExt, 'converted')
     await pipeline.toFile(outPath)
 
@@ -183,11 +264,11 @@ export async function convertImage(
 
 export async function getPreview(src: string): Promise<string> {
   try {
-    const buf = await sharp(src)
-      .resize(600, 600, { fit: 'inside' })
-      .jpeg({ quality: 80 })
+    const buf = await (await openImage(src))
+      .resize(384, 384, { fit: 'inside', withoutEnlargement: true })
+      .webp({ quality: 76, effort: 3 })
       .toBuffer()
-    return `data:image/jpeg;base64,${buf.toString('base64')}`
+    return `data:image/webp;base64,${buf.toString('base64')}`
   } catch {
     return ''
   }
@@ -196,12 +277,33 @@ export async function getPreview(src: string): Promise<string> {
 export async function getImageMeta(
   src: string
 ): Promise<{ width: number; height: number; format: string; size: number }> {
-  const [meta, stat] = await Promise.all([sharp(src).metadata(), fs.stat(src)])
+  const [pipeline, stat] = await Promise.all([openImage(src), fs.stat(src)])
+  const meta = await pipeline.metadata()
   return {
     width: meta.width ?? 0,
     height: meta.height ?? 0,
-    format: meta.format ?? '',
+    format: isHeicPath(src) ? 'heic' : (meta.format ?? ''),
     size: stat.size,
+  }
+}
+
+export async function inspectImage(
+  src: string
+): Promise<{ width: number; height: number; format: string; size: number; preview: string }> {
+  const [pipeline, stat] = await Promise.all([openImage(src), fs.stat(src)])
+  const [meta, preview] = await Promise.all([
+    pipeline.metadata(),
+    pipeline.clone()
+      .resize(384, 384, { fit: 'inside', withoutEnlargement: true })
+      .webp({ quality: 76, effort: 3 })
+      .toBuffer(),
+  ])
+  return {
+    width: meta.width ?? 0,
+    height: meta.height ?? 0,
+    format: isHeicPath(src) ? 'heic' : (meta.format ?? ''),
+    size: stat.size,
+    preview: `data:image/webp;base64,${preview.toString('base64')}`,
   }
 }
 
@@ -331,7 +433,8 @@ export async function getExifDate(src: string): Promise<string> {
 }
 
 export async function readExif(src: string): Promise<ExifData> {
-  const [meta, stat] = await Promise.all([sharp(src).metadata(), fs.stat(src)])
+  const [pipeline, stat] = await Promise.all([openImage(src), fs.stat(src)])
+  const meta = await pipeline.metadata()
 
   let parsed: Record<string, unknown> = {}
   try {
@@ -389,7 +492,7 @@ export async function readExif(src: string): Promise<ExifData> {
     keywords,
     width: meta.width ?? 0,
     height: meta.height ?? 0,
-    format: meta.format ?? '',
+    format: isHeicPath(src) ? 'heic' : (meta.format ?? ''),
     size: stat.size,
     dateTaken,
     gpsLat: typeof parsed.latitude === 'number' ? parsed.latitude : null,
@@ -418,7 +521,10 @@ export async function writeMetadata(
     const name = opts.outputBasename || path.basename(src, path.extname(src))
     // When overwriting in-place, always keep the original format/extension
     const formatOverride = opts.overwrite ? undefined : opts.format
-    const outFormat: OutputFormat = (formatOverride as OutputFormat) ?? (ext === 'jpg' ? 'jpeg' : (ext as OutputFormat))
+    if (isHeicPath(src) && opts.overwrite) {
+      throw new Error('HEIC/HEIF metadata cannot be written in place. Choose a converted output format instead.')
+    }
+    const outFormat: OutputFormat = (formatOverride as OutputFormat) ?? (isHeicPath(src) ? 'jpeg' : ext === 'jpg' ? 'jpeg' : (ext as OutputFormat))
     const outExt = outFormat === 'jpeg' ? 'jpg' : outFormat
 
     const ifd0: Record<string, string> = {}
@@ -458,9 +564,10 @@ export async function writeMetadata(
 
     // clearAll (strip) → withExif replaces all existing EXIF
     // default (merge) → withExifMerge preserves existing, updates only filled fields
+    const sourcePipeline = await openImage(src)
     let pipeline = opts.clearAll
-      ? sharp(src).withExif(exifData)
-      : sharp(src).withExifMerge(exifData)
+      ? sourcePipeline.withExif(exifData)
+      : sourcePipeline.withExifMerge(exifData)
 
     if (formatOverride && formatOverride !== ('original' as string)) {
       pipeline = applyFormat(pipeline, outFormat)
