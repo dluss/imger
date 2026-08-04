@@ -170,7 +170,7 @@ export const DropZone: React.FC = () => {
           </div>
 
           <div className="mt-6 flex w-full items-center justify-center gap-2.5">
-            <button onClick={handleBrowseFiles} className="dropzone-primary-action">
+            <button onClick={handleBrowseFiles} className="dropzone-primary-action primary-action-surface">
               <Files size={16} strokeWidth={1.75} />
               Browse files
               <ArrowUpRight size={14} strokeWidth={1.7} className="text-accent-ink/55" />

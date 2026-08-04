@@ -97,12 +97,12 @@ The macOS commands must run on macOS. Signed CI configuration is documented in [
 `package.json` is the version source for the application and artifact filenames. The Git tag must match it exactly.
 
 ```bash
-npm version 1.1.8 --no-git-tag-version
+npm version 1.1.9 --no-git-tag-version
 npm run check
 git add .
-git commit -m "release: prepare v1.1.8"
-git tag v1.1.8
-git push origin main v1.1.8
+git commit -m "release: prepare v1.1.9"
+git tag v1.1.9
+git push origin main v1.1.9
 ```
 
 CI validates the tag, tests every target, smoke-tests the packaged media runtime, and creates a draft GitHub Release. A mismatched tag fails before packaging.

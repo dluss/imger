@@ -89,9 +89,9 @@ export const StatusBar: React.FC = () => {
         onClick={process}
         disabled={!canProcess}
         className={[
-          'flex-shrink-0 h-8 px-4 rounded-md text-[13px] font-semibold flex items-center gap-2 transition-colors',
+          'flex-shrink-0 h-8 px-4 rounded-[10px] text-[13px] font-semibold flex items-center gap-2 transition-colors',
           canProcess
-            ? 'bg-accent hover:bg-accent-hover text-accent-ink'
+            ? 'primary-action-surface'
             : 'bg-white/8 text-text-subtle cursor-not-allowed',
         ].join(' ')}
       >

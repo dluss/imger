@@ -157,7 +157,7 @@ const ActiveCard: React.FC<ActiveCardProps> = ({ item, outputDir, onRemove, onCa
             <button
               type="button"
               onClick={openFolder}
-              className="flex h-10 min-w-0 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-accent px-4 text-[13px] font-semibold text-accent-ink transition-colors hover:bg-accent-hover"
+              className="primary-action-surface flex h-10 min-w-0 flex-1 items-center justify-center gap-2 whitespace-nowrap px-4 text-[13px] font-semibold"
             >
               <FolderOpen size={14} />
               Open folder
@@ -167,7 +167,7 @@ const ActiveCard: React.FC<ActiveCardProps> = ({ item, outputDir, onRemove, onCa
             <button
               type="button"
               onClick={onRetry}
-              className="flex h-10 min-w-0 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-accent px-4 text-[13px] font-semibold text-accent-ink transition-colors hover:bg-accent-hover"
+              className="primary-action-surface flex h-10 min-w-0 flex-1 items-center justify-center gap-2 whitespace-nowrap px-4 text-[13px] font-semibold"
             >
               <RotateCcw size={14} />
               Retry
@@ -176,7 +176,7 @@ const ActiveCard: React.FC<ActiveCardProps> = ({ item, outputDir, onRemove, onCa
           <button
             type="button"
             onClick={isDownloading ? onCancel : onRemove}
-            className="flex h-10 items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-white/12 bg-white/6 px-4 text-[13px] text-text-muted transition-colors hover:bg-white/10 hover:text-text active:translate-y-px"
+            className="flex h-10 items-center justify-center gap-2 whitespace-nowrap rounded-[10px] border border-white/12 bg-white/6 px-4 text-[13px] text-text-muted transition-colors hover:bg-white/10 hover:text-text"
           >
             <X size={13} />
             {isDownloading ? 'Cancel' : 'Close'}
@@ -248,7 +248,7 @@ const EmptyState: React.FC<{ onEnterUrl: () => void }> = ({ onEnterUrl }) => {
         <p>Start with a public YouTube, TikTok, Instagram, or supported video URL.</p>
       </div>
 
-      <button type="button" className="download-empty-action" onClick={onEnterUrl}>
+      <button type="button" className="download-empty-action primary-action-surface" onClick={onEnterUrl}>
         Enter a video URL
         <ArrowRight size={15} strokeWidth={1.8} aria-hidden="true" />
       </button>

@@ -30,7 +30,7 @@ export const HomeScreen: React.FC = () => {
           </p>
 
           <div className="hero-actions">
-            <button onClick={handleBrowse} className="hero-primary min-h-12 px-6 flex items-center gap-2.5 rounded-xl text-[14px] font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+            <button onClick={handleBrowse} className="hero-primary primary-action-surface min-h-12 px-6 flex items-center gap-2.5 text-[14px] font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
               <Files size={17} strokeWidth={1.8} /> Browse files
             </button>
             <button onClick={() => setMode('download')} className="hero-secondary min-h-12 px-5 flex items-center gap-2.5 rounded-xl text-[14px] font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
