@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
+import { normalizeTheme } from '../lib/themes'
 import type {
   AppMode,
   ThemeId,
@@ -15,6 +16,7 @@ import type {
   DownloadItem,
   RenameSettings,
   OutputNamingSettings,
+  BackgroundSettings,
 } from '../types'
 
 const savedCookieSource = (() => {
@@ -45,6 +47,7 @@ interface AppState {
   resizeSettings: ResizeSettings
   convertSettings: ConvertSettings
   extractSettings: ExtractSettings
+  backgroundSettings: BackgroundSettings
   presetSettings: PresetSettings
   metadataSettings: MetadataSettings
 
@@ -76,6 +79,7 @@ interface AppState {
   updateResizeSettings: (s: Partial<ResizeSettings>) => void
   updateConvertSettings: (s: Partial<ConvertSettings>) => void
   updateExtractSettings: (s: Partial<ExtractSettings>) => void
+  updateBackgroundSettings: (s: Partial<BackgroundSettings>) => void
   updatePresetSettings: (s: Partial<PresetSettings>) => void
   updateMetadataSettings: (s: Partial<MetadataSettings>) => void
   setFileMetadata: (id: string, m: Partial<MetadataFields>) => void
@@ -111,6 +115,7 @@ export const useAppStore = create<AppState>()(persist((set) => ({
   },
   convertSettings: { targetFormat: 'webp' },
   extractSettings: { format: 'png', timestamp: '00:00:00.001' },
+  backgroundSettings: { model: 'medium', edge: 'balanced', preserveShadows: true },
   presetSettings: { preset: null, format: 'original' },
   renameSettings: {
     mode: 'simple',
@@ -272,6 +277,8 @@ export const useAppStore = create<AppState>()(persist((set) => ({
     set((st) => ({ convertSettings: { ...st.convertSettings, ...s } })),
   updateExtractSettings: (s) =>
     set((st) => ({ extractSettings: { ...st.extractSettings, ...s } })),
+  updateBackgroundSettings: (s) =>
+    set((st) => ({ backgroundSettings: { ...st.backgroundSettings, ...s } })),
   updatePresetSettings: (s) =>
     set((st) => ({ presetSettings: { ...st.presetSettings, ...s } })),
   updateMetadataSettings: (s) =>
@@ -313,6 +320,7 @@ export const useAppStore = create<AppState>()(persist((set) => ({
     resizeSettings: state.resizeSettings,
     convertSettings: state.convertSettings,
     extractSettings: state.extractSettings,
+    backgroundSettings: state.backgroundSettings,
     presetSettings: state.presetSettings,
     metadataSettings: {
       ...state.metadataSettings,
@@ -344,6 +352,7 @@ export const useAppStore = create<AppState>()(persist((set) => ({
     return {
       ...currentState,
       ...saved,
+      theme: normalizeTheme(saved.theme),
       mode: 'home',
       files: [],
       downloads: [],
@@ -356,6 +365,6 @@ export const useAppStore = create<AppState>()(persist((set) => ({
     }
   },
   onRehydrateStorage: () => (state) => {
-    if (state) document.documentElement.dataset.theme = state.theme
+    if (state) document.documentElement.dataset.theme = normalizeTheme(state.theme)
   },
 }))

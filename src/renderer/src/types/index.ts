@@ -1,6 +1,6 @@
-export type AppMode = 'home' | 'compress' | 'resize' | 'convert' | 'extract' | 'presets' | 'metadata' | 'rename' | 'download' | 'settings' | 'about'
+export type AppMode = 'home' | 'remove-bg' | 'compress' | 'resize' | 'convert' | 'extract' | 'presets' | 'metadata' | 'rename' | 'download' | 'settings' | 'about'
 
-export type ThemeId = 'midnight' | 'light' | 'soft-dark' | 'soft-light' | 'anime' | 'crimson'
+export type ThemeId = 'midnight' | 'light' | 'soft-dark' | 'soft-light' | 'atelier-light' | 'atelier-dark' | 'aura'
 
 export type RenameCaseTransform = 'none' | 'lower' | 'upper' | 'title'
 export type RenameTarget = 'inPlace' | 'copy'
@@ -165,6 +165,12 @@ export interface ConvertSettings {
 export interface ExtractSettings {
   format: 'png' | 'jpg'
   timestamp: string
+}
+
+export interface BackgroundSettings {
+  model: 'small' | 'medium'
+  edge: 'detail' | 'balanced' | 'crisp'
+  preserveShadows: boolean
 }
 
 export interface PresetSettings {

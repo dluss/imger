@@ -16,6 +16,7 @@ export function useProcessing() {
     resizeSettings,
     convertSettings,
     extractSettings,
+    backgroundSettings,
     presetSettings,
     metadataSettings,
     fileMetadata,
@@ -81,6 +82,15 @@ export function useProcessing() {
         // file done
       }
     })
+    const stopBackgroundProgress = window.api.onBackgroundProgress((event) => {
+      const labels = {
+        model: 'Loading AI model',
+        cutout: 'Finding subject',
+        refine: 'Refining fine edges',
+        encode: 'Saving transparent PNG',
+      }
+      setProgress(event.percent, labels[event.phase])
+    })
 
     try {
       const imageFiles = files.filter((f) => !f.isVideo)
@@ -95,6 +105,15 @@ export function useProcessing() {
         results = await window.api.compressImages(
           imageFiles.map((file) => file.path),
           { quality, format: format === 'original' ? undefined : format },
+          outputDir,
+          basenames
+        )
+      } else if (mode === 'remove-bg') {
+        resultFiles = imageFiles
+        const basenames = await buildOutputBasenames(imageFiles)
+        results = await window.api.removeBackgrounds(
+          imageFiles.map((file) => file.path),
+          backgroundSettings,
           outputDir,
           basenames
         )
@@ -237,6 +256,7 @@ export function useProcessing() {
       })
     } finally {
       stopProgress()
+      stopBackgroundProgress()
       setIsProcessing(false)
     }
   }

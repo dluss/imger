@@ -14,6 +14,8 @@ import type {
   ImgerApi,
   JobResult,
   ProgressEvent,
+  BackgroundProgressEvent,
+  BackgroundRemovalOptions,
 } from '../shared/api'
 
 const api: ImgerApi = {
@@ -69,6 +71,14 @@ const api: ImgerApi = {
       outDir,
       (perFileBasenames ?? []).map((b) => ({ outputBasename: b }))
     ),
+
+  removeBackgrounds: (
+    files: string[],
+    opts: BackgroundRemovalOptions,
+    outDir: string,
+    perFileBasenames?: string[]
+  ): Promise<JobResult[]> =>
+    ipcRenderer.invoke('image:removeBackground', files, opts, outDir, perFileBasenames),
 
   getImagePreview: (filePath: string): Promise<string> =>
     ipcRenderer.invoke('image:preview', filePath),
@@ -149,6 +159,11 @@ const api: ImgerApi = {
     const handler = (_e: Electron.IpcRendererEvent, data: ProgressEvent) => callback(data)
     ipcRenderer.on('progress', handler)
     return () => ipcRenderer.removeListener('progress', handler)
+  },
+  onBackgroundProgress: (callback: (event: BackgroundProgressEvent) => void): (() => void) => {
+    const handler = (_e: Electron.IpcRendererEvent, data: BackgroundProgressEvent) => callback(data)
+    ipcRenderer.on('background:progress', handler)
+    return () => ipcRenderer.removeListener('background:progress', handler)
   },
 }
 

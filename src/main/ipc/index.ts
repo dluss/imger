@@ -30,6 +30,7 @@ import {
   updateDownloader,
 } from '../processors/downloader'
 import { createLimiter, mapWithConcurrency } from '../lib/concurrency'
+import { removeImageBackground, type BackgroundRemovalOptions } from '../processors/background.processor'
 import type { DownloadCookieSource, DownloadOptions, FileInspection, FrameOptions, JobResult } from '../../shared/api'
 
 const IMAGE_EXTS = new Set(['.jpg', '.jpeg', '.png', '.webp', '.avif', '.gif', '.tiff', '.bmp', '.heic', '.heif'])
@@ -190,6 +191,21 @@ export function registerIpcHandlers(win: BrowserWindow): void {
   ipcMain.handle('image:convert', async (_event, files: string[], targetFormat: OutputFormat, outDir: string, perFileOpts: ConvertOptions[] = []) => {
     const names = await reserveBasenames(files, outDir, () => targetFormat === 'jpeg' ? 'jpg' : targetFormat, perFileOpts.map((opts) => opts.outputBasename))
     return runFileBatch(files, IMAGE_CONCURRENCY, (file, index) => runImageTask(() => convertImage(file, outDir, targetFormat, { outputBasename: names[index] })))
+  })
+  ipcMain.handle('image:removeBackground', async (_event, files: string[], opts: BackgroundRemovalOptions, outDir: string, requested: string[] = []) => {
+    const requestedNames = files.map((file, index) => requested[index] || `${path.basename(file, path.extname(file))}-cutout`)
+    const names = await reserveBasenames(files, outDir, () => 'png', requestedNames)
+    // Run one at a time. Precision matting is memory-heavy and parallel sessions can exhaust RAM.
+    return runFileBatch(files, 1, (file, index) => removeImageBackground(
+      file,
+      outDir,
+      { ...opts, outputBasename: names[index] },
+      (progress) => win.webContents.send('background:progress', {
+        file,
+        phase: progress.phase,
+        percent: Math.round(((index + progress.percent / 100) / files.length) * 100),
+      })
+    ))
   })
   ipcMain.handle('image:preview', (_event, filePath: string) => getPreview(filePath))
   ipcMain.handle('image:meta', (_event, filePath: string) => getImageMeta(filePath))

@@ -71,6 +71,19 @@ export interface FrameOptions {
   quality?: number
 }
 
+export interface BackgroundRemovalOptions {
+  model?: 'small' | 'medium'
+  edge?: 'detail' | 'balanced' | 'crisp'
+  preserveShadows?: boolean
+  outputBasename?: string
+}
+
+export interface BackgroundProgressEvent {
+  phase: 'model' | 'cutout' | 'refine' | 'encode'
+  percent: number
+  file: string
+}
+
 export interface FileInspection {
   path: string
   isVideo: boolean
@@ -144,6 +157,7 @@ export interface ImgerApi {
   compressImages(files: string[], opts: Record<string, unknown>, outDir: string, perFileBasenames?: string[]): Promise<JobResult[]>
   resizeImages(files: string[], opts: Record<string, unknown>, outDir: string, perFileBasenames?: string[]): Promise<JobResult[]>
   convertImages(files: string[], targetFormat: string, outDir: string, perFileBasenames?: string[]): Promise<JobResult[]>
+  removeBackgrounds(files: string[], opts: BackgroundRemovalOptions, outDir: string, perFileBasenames?: string[]): Promise<JobResult[]>
   getImagePreview(filePath: string): Promise<string>
   getImageMeta(filePath: string): Promise<ImageMeta>
   extractFrames(files: string[], opts: FrameOptions, outDir: string): Promise<JobResult[]>
@@ -163,4 +177,5 @@ export interface ImgerApi {
   getExifDate(filePath: string): Promise<string>
   renameFiles(jobs: { src: string; targetName: string }[], opts: { inPlace: boolean; outDir: string }): Promise<JobResult[]>
   onProgress(callback: (event: ProgressEvent) => void): () => void
+  onBackgroundProgress(callback: (event: BackgroundProgressEvent) => void): () => void
 }
