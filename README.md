@@ -22,6 +22,7 @@ Everyday media work often falls into an awkward gap. A task is too small for a h
 ## What IMGer does
 
 - Compress, resize, convert, and batch-process images.
+- Remove image backgrounds locally with precision hair, fur, soft-edge, and natural-shadow handling.
 - Read HEIC and HEIF images and convert them to JPG, PNG, WebP, AVIF, GIF, or TIFF.
 - Extract frames from video with a visual timeline, live preview, and exact timecode entry.
 - Edit image metadata and create collision-safe batch names.
@@ -31,13 +32,27 @@ Everyday media work often falls into an awkward gap. A task is too small for a h
 
 Image and frame processing runs locally. Download support is intended only for media you own or have permission to save.
 
+Background removal runs locally with the MIT-licensed BiRefNet Lite Matting model and ONNX Runtime. See `THIRD_PARTY_NOTICES.md` for attribution and shipped dependency licences.
+
+The model weights (~224 MB) are not stored in git. Release builds bundle them, and
+installed users need no extra setup. To run background removal from source, place
+`birefnet-lite-matting.onnx` in `resources/models/`:
+
+- Source: https://huggingface.co/ZhengPeng7/BiRefNet_lite-matting
+- Pinned revision: `99c33412e3f58e1f33187abdc8c435c645243690`
+- Expected SHA-256: `234f71260aacf1dd17922a0fcafbfd64c742e627150845bf90bb561e5cf2ec9b`
+
+The app verifies this checksum on load and refuses to run a mismatched file.
+
 ## Themes
 
-IMGer includes Midnight, Mineral Light, Graphite, Pearl Sage, Atelier, and Crimson. A theme changes the complete interface and its hero artwork, including controls, icons, elevation, and contrast.
+IMGer includes Midnight, Mineral Light, Graphite, Pearl Sage, Atelier Hikari, Atelier Yoru, and Aura. A theme changes the complete interface and its hero artwork, including controls, icons, elevation, and contrast.
 
-| Mineral Light | Atelier | Crimson |
-| --- | --- | --- |
-| ![Mineral Light artwork](src/renderer/public/themes/light.webp) | ![Atelier anime artwork](src/renderer/public/themes/anime.webp) | ![Crimson artwork](src/renderer/public/themes/crimson.webp) |
+| Atelier Hikari | Atelier Yoru |
+| --- | --- |
+| ![Atelier Hikari anime artwork](src/renderer/public/themes/atelier-light.webp) | ![Atelier Yoru anime artwork](src/renderer/public/themes/atelier-dark.webp) |
+
+![Aura iridescent glass artwork](src/renderer/public/themes/aura.webp)
 
 ## Downloads
 
@@ -62,8 +77,11 @@ Requirements:
 
 - Node.js 22.12 or newer
 - npm
+- Git LFS (the pinned BiRefNet model is approximately 224 MB)
 
 ```bash
+git lfs install
+git lfs pull
 npm ci
 npm run dev
 ```
@@ -126,3 +144,15 @@ scripts        Release and packaged-runtime checks
 ```
 
 Bug reports and focused feature requests are welcome in [GitHub Issues](https://github.com/dluss/imger/issues). See [SUPPORT.md](SUPPORT.md) for ways to support the public project.
+
+## Licence
+
+IMGer is proprietary software. Copyright © 2024-2026 IMGer. All rights reserved.
+Use is governed by [LICENSE](LICENSE); redistribution, modification, and resale
+of IMGer itself are not permitted.
+
+Bundled third-party components keep their own licences, which take precedence
+over IMGer's terms for those components. In particular the bundled FFmpeg
+executable is GPL-3.0-or-later and is invoked as a separate process; a written
+offer for its corresponding source is included. See
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for the full list.

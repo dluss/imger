@@ -16,13 +16,25 @@ files:
   - '!**/node_modules/.bin'
 
 extraResources:
+  # Shipped with the app so the license terms travel with every binary.
+  - from: LICENSE
+    to: LICENSE.txt
+  - from: THIRD_PARTY_NOTICES.md
+    to: THIRD_PARTY_NOTICES.md
   - from: resources/ico-transparent.png
     to: ico-transparent.png
+  - from: resources/models
+    to: models
+  - from: node_modules/ffmpeg-static
+    to: ffmpeg
+    filter:
+      - ffmpeg*
+      - LICENSE
 
 asarUnpack:
   - node_modules/sharp/**
   - node_modules/@img/**
-  - node_modules/ffmpeg-static/**
+  - node_modules/onnxruntime-node/**
 
 win:
   executableName: IMGer

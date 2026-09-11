@@ -43,3 +43,7 @@ Thumbs.db
 *.njsproj
 *.sln
 *.sw?
+
+# Local AI model weights (224MB) - distributed via GitHub Releases, not git.
+# See THIRD_PARTY_NOTICES.md and README for how to obtain it.
+resources/models/*.onnx

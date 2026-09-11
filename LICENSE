@@ -1,0 +1,72 @@
+IMGer — Proprietary Software License
+Copyright (c) 2024-2026 IMGer. All rights reserved.
+
+1. DEFINITIONS
+
+   "Software" means the IMGer application, including its source code,
+   compiled binaries, assets, and documentation, excluding the Third-Party
+   Components identified in Section 5.
+
+   "You" means the individual or entity exercising rights under this License.
+
+2. GRANT OF LICENSE
+
+   Subject to the terms below, You are granted a personal, non-exclusive,
+   non-transferable license to install and use the Software on devices You
+   own or control, for personal or internal business purposes.
+
+3. RESTRICTIONS
+
+   Except to the extent that the following is expressly permitted by
+   applicable law or by the license of a Third-Party Component, You may NOT:
+
+   (a) copy, redistribute, publish, sublicense, rent, lease, lend, or sell
+       the Software, or make it available to any third party;
+   (b) modify, adapt, translate, or create derivative works of the Software;
+   (c) reverse engineer, decompile, or disassemble the Software, or attempt
+       to derive its source code;
+   (d) remove, obscure, or alter any copyright, trademark, or other
+       proprietary notice contained in the Software;
+   (e) use the Software, in whole or in part, to build or distribute a
+       competing product.
+
+4. RESERVATION OF RIGHTS
+
+   The Software is licensed, not sold. All right, title, and interest in and
+   to the Software, including all intellectual property rights, remain with
+   the copyright holder. No rights are granted except as expressly set out
+   in this License. Access to source code, where provided, does not grant
+   any license to use, copy, or redistribute it.
+
+5. THIRD-PARTY COMPONENTS
+
+   The Software incorporates third-party open-source components that are
+   licensed to You under their own terms, not under this License. Those
+   terms take precedence over Sections 2 and 3 with respect to those
+   components. The components, their licenses, and the corresponding
+   source-code offers are listed in THIRD_PARTY_NOTICES.md, which is
+   distributed with the Software.
+
+   In particular, the bundled FFmpeg executable is licensed under the GNU
+   General Public License v3 or later. Nothing in this License restricts
+   any right You have under the GPL with respect to that executable.
+
+6. NO WARRANTY
+
+   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS
+   OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+   MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, AND NONINFRINGEMENT.
+
+7. LIMITATION OF LIABILITY
+
+   TO THE MAXIMUM EXTENT PERMITTED BY APPLICABLE LAW, IN NO EVENT SHALL THE
+   COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES, OR OTHER LIABILITY,
+   WHETHER IN AN ACTION OF CONTRACT, TORT, OR OTHERWISE, ARISING FROM, OUT
+   OF, OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+   THE SOFTWARE.
+
+8. TERMINATION
+
+   This License terminates automatically if You breach any of its terms.
+   Upon termination You must cease all use of the Software and destroy all
+   copies in Your possession.
