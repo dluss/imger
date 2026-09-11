@@ -1,16 +1,16 @@
 import React from 'react'
 import { useAppStore } from '../../store/useAppStore'
 import type { OutputFormat } from '../../types'
-import { cn } from '../../lib/utils'
 import { OutputNamingSection } from '../ui/OutputNamingSection'
+import { Select } from '../ui/Select'
 
 const FORMATS: { value: OutputFormat; label: string; desc: string }[] = [
-  { value: 'webp', label: 'WebP', desc: 'Best for web' },
-  { value: 'avif', label: 'AVIF', desc: 'Smallest size' },
-  { value: 'png', label: 'PNG', desc: 'Lossless' },
-  { value: 'jpg', label: 'JPEG', desc: 'Universal' },
-  { value: 'tiff', label: 'TIFF', desc: 'Print quality' },
-  { value: 'gif', label: 'GIF', desc: 'Animated' },
+  { value: 'webp', label: 'WebP', desc: 'Best balance for websites' },
+  { value: 'avif', label: 'AVIF', desc: 'Smallest modern format' },
+  { value: 'png', label: 'PNG', desc: 'Lossless with transparency' },
+  { value: 'jpg', label: 'JPEG', desc: 'Most widely compatible' },
+  { value: 'tiff', label: 'TIFF', desc: 'High-quality print workflows' },
+  { value: 'gif', label: 'GIF', desc: 'Legacy animation format' },
 ]
 
 export const ConvertPanel: React.FC = () => {
@@ -25,37 +25,15 @@ export const ConvertPanel: React.FC = () => {
 
       <div className="h-px bg-border/10" />
 
-      <div className="flex flex-col gap-2.5">
-        <span className="text-[13px] text-text-muted">Target format</span>
-        <div className="grid grid-cols-2 gap-2">
-          {FORMATS.map((fmt) => {
-            const active = convertSettings.targetFormat === fmt.value
-            return (
-              <button
-                key={fmt.value}
-                onClick={() => updateConvertSettings({ targetFormat: fmt.value })}
-                className={cn(
-                  'flex flex-col items-start gap-1 px-3 py-3 rounded-lg border text-left transition-colors',
-                  active
-                    ? 'border-accent bg-accent-subtle text-text'
-                    : 'border-white/10 bg-white/6 text-text-muted hover:border-white/22 hover:text-text'
-                )}
-              >
-                <span className={cn('text-[14px] font-semibold', active ? 'text-accent' : 'text-text')}>
-                  {fmt.label}
-                </span>
-                <span className="text-[12px]">{fmt.desc}</span>
-              </button>
-            )
-          })}
-        </div>
-      </div>
+      <Select
+        label="Target format"
+        value={convertSettings.targetFormat}
+        onChange={(event) => updateConvertSettings({ targetFormat: event.target.value as OutputFormat })}
+        options={FORMATS.map(({ value, label }) => ({ value, label }))}
+        description={FORMATS.find((format) => format.value === convertSettings.targetFormat)?.desc}
+      />
 
-      <div className="rounded-lg bg-white/6 border border-white/10 p-4 text-[13px] text-text-muted leading-relaxed">
-        Converts all queued images to{' '}
-        <span className="text-text font-medium uppercase">{convertSettings.targetFormat}</span>.
-        {' '}Original files are not modified.
-      </div>
+      <p className="text-[11px] leading-relaxed text-text-subtle">Original files are not modified.</p>
 
       <OutputNamingSection />
     </div>

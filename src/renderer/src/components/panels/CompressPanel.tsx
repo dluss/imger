@@ -40,27 +40,11 @@ export const CompressPanel: React.FC = () => {
           updateCompressSettings({ format: e.target.value as typeof compressSettings.format })
         }
         options={FORMAT_OPTIONS}
+        description="Choose Keep original to preserve each file's current format."
       />
 
       <OutputNamingSection />
 
-      <div className="info-surface rounded-lg p-4 flex flex-col gap-2">
-        {[
-          { fmt: 'JPEG', desc: 'Advanced encoding, big size reduction at any quality' },
-          { fmt: 'PNG',  desc: 'Lossless palette optimization, no quality loss' },
-          { fmt: 'WebP', desc: 'Best size-to-quality ratio for photos & graphics' },
-          { fmt: 'AVIF', desc: 'Next-gen codec with small files and wide HDR support' },
-        ].map(({ fmt, desc }) => (
-          <div key={fmt} className="flex items-start gap-2.5">
-            <span
-              className="format-badge text-[10px] font-bold tracking-wide rounded px-1.5 py-0.5 flex-shrink-0 mt-px w-11 text-center"
-            >
-              {fmt}
-            </span>
-            <span className="text-[12px] text-text-muted leading-snug">{desc}</span>
-          </div>
-        ))}
-      </div>
     </div>
   )
 }

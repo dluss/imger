@@ -34,6 +34,7 @@ export const StatusBar: React.FC = () => {
     (shortestVideo === Number.POSITIVE_INFINITY || extractTimestamp <= shortestVideo)
   )
   const canProcess = files.length > 0 && !isProcessing && mode !== 'home' && extractTimestampValid && (renameInPlace || !!outputDir)
+  const actionLabel = mode === 'remove-bg' ? 'Remove BG' : mode === 'extract' ? 'Extract frames' : 'Process'
 
   return (
     <div className="glass flex items-center gap-3 px-4 border-t flex-shrink-0" style={{ height: 52 }}>
@@ -103,8 +104,8 @@ export const StatusBar: React.FC = () => {
         {isProcessing
           ? progressLabel || 'Processing…'
           : files.length > 0
-            ? `Process ${files.length}`
-            : 'Process'}
+            ? `${actionLabel} ${files.length}`
+            : actionLabel}
       </button>
     </div>
   )

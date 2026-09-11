@@ -142,7 +142,7 @@ export const ResizePanel: React.FC = () => {
         </div>
 
         {/* Contextual hint — no border, just subtle background */}
-        <div className="info-surface flex items-start gap-2 px-3 py-2.5 rounded-lg">
+        <div className="flex items-start gap-2">
           <Info size={12} className={cn('flex-shrink-0 mt-0.5', lockAspect ? 'text-accent/50' : 'text-text-subtle/50')} />
           <p className="text-[12px] text-text-subtle leading-relaxed">
             {lockAspect

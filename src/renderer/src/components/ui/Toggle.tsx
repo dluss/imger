@@ -13,8 +13,8 @@ export const Toggle: React.FC<ToggleProps> = ({ checked, onChange, label, descri
   return (
     <div className={cn('flex items-center justify-between gap-3', className)}>
       <div className="flex flex-col gap-0.5">
-        {label && <span className="text-[14px] text-text">{label}</span>}
-        {description && <span className="text-[12px] text-text-muted">{description}</span>}
+        {label && <span className="text-[13px] text-text">{label}</span>}
+        {description && <span className="text-[11px] leading-[1.45] text-text-subtle">{description}</span>}
       </div>
       <button
         type="button"

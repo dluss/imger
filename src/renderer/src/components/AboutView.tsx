@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react'
-import { Aperture, ArrowUpRight, Cpu, Github, HardDrive, ShieldCheck } from 'lucide-react'
+import { Aperture, ArrowUpRight, Cpu, FileText, Github, HardDrive, ShieldCheck } from 'lucide-react'
 import type { AppInfo } from '../../../shared/api'
 import iconUrl from '../assets/icon.png'
 
@@ -41,6 +41,10 @@ export const AboutView: React.FC = () => {
             <HardDrive size={18} />
             <div><strong>Your destinations</strong><span>IMGer only writes to folders you choose.</span></div>
           </div>
+          <div className="about-detail">
+            <Aperture size={18} />
+            <div><strong>BiRefNet local matting</strong><span>MIT-licensed AI cutouts powered by ONNX Runtime.</span></div>
+          </div>
 
           <div className="about-links">
             <button type="button" onClick={() => window.api.openExternal('https://github.com/dluss/imger')}>
@@ -48,6 +52,9 @@ export const AboutView: React.FC = () => {
             </button>
             <button type="button" onClick={() => window.api.openExternal('https://github.com/dluss/imger/releases/latest')}>
               Latest release <ArrowUpRight size={14} />
+            </button>
+            <button type="button" onClick={() => window.api.openExternal('https://github.com/dluss/imger/blob/main/THIRD_PARTY_NOTICES.md')}>
+              <FileText size={16} /> Open-source licences <ArrowUpRight size={14} />
             </button>
           </div>
         </section>

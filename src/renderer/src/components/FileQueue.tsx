@@ -270,14 +270,7 @@ export const FileQueue: React.FC = () => {
 
       {/* Drag-over overlay */}
       {isDragOver && (
-        <div className="absolute inset-0 z-50 flex items-center justify-center pointer-events-none"
-          style={{
-            background: 'rgba(255, 255, 255, 0.06)',
-            backdropFilter: 'blur(2px)',
-            border: '2px dashed rgba(236, 236, 233, 0.42)',
-            borderRadius: 0,
-          }}
-        >
+        <div className="queue-drop-overlay absolute inset-0 z-50 flex items-center justify-center pointer-events-none">
           <div className="flex flex-col items-center gap-3">
             <div className="w-16 h-16 rounded-2xl bg-accent/20 flex items-center justify-center">
               <Upload size={28} className="text-accent" strokeWidth={1.5} />

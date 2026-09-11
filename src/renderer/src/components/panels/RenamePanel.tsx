@@ -1,5 +1,5 @@
 import React, { useMemo, useEffect, useState, useRef } from 'react'
-import { FilePenLine, ArrowRight, AlertTriangle, Sparkles, Wand2, ChevronRight, X } from 'lucide-react'
+import { ArrowRight, AlertTriangle, Sparkles, Wand2, ChevronRight, X } from 'lucide-react'
 import { Select } from '../ui/Select'
 import { Toggle } from '../ui/Toggle'
 import { useAppStore } from '../../store/useAppStore'
@@ -227,10 +227,7 @@ export const RenamePanel: React.FC = () => {
     <div className="flex flex-col gap-4">
       {/* Header */}
       <div>
-        <h3 className="text-[15px] font-semibold text-text flex items-center gap-2">
-          <FilePenLine size={14} className="text-accent" strokeWidth={2} />
-          Rename
-        </h3>
+        <h3 className="text-[15px] font-semibold text-text">Rename</h3>
         <p className="text-[13px] text-text-muted mt-1">
           Clean up file names or run a batch rename.
         </p>

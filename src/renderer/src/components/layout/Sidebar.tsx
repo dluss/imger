@@ -2,7 +2,7 @@ import React, { useState } from 'react'
 import {
   Minimize2, Crop, RefreshCw, Film, LayoutGrid, Tag, Sparkles, FilePenLine,
   ArrowDownToLine, ChevronsLeft, ChevronsRight, type LucideIcon,
-  Settings, Info,
+  Settings, Info, WandSparkles,
 } from 'lucide-react'
 import { cn } from '../../lib/utils'
 import { useAppStore } from '../../store/useAppStore'
@@ -15,6 +15,7 @@ interface NavItem {
 }
 
 const IMAGE_ITEMS: NavItem[] = [
+  { mode: 'remove-bg', icon: WandSparkles,    label: 'Remove BG' },
   { mode: 'compress', icon: Minimize2,       label: 'Compress' },
   { mode: 'resize',   icon: Crop,            label: 'Resize'   },
   { mode: 'convert',  icon: RefreshCw,       label: 'Convert'  },
@@ -66,7 +67,9 @@ export const Sidebar: React.FC = () => {
                 : 'text-text-muted hover:bg-white/6 hover:text-text'
           )}
         >
-          <Icon size={18} strokeWidth={active ? 2.25 : 1.75} />
+          <span className="sidebar-nav-icon">
+            <Icon size={18} strokeWidth={active ? 2.15 : 1.75} />
+          </span>
           {expanded && <span className="text-[13px] font-medium whitespace-nowrap">{item.label}</span>}
         </button>
 

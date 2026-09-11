@@ -36,7 +36,7 @@ export const ExtractPanel: React.FC = () => {
 
       <div className="flex flex-col gap-2.5">
         <span className="text-[13px] text-text-muted">Output format</span>
-        <div className="grid grid-cols-2 gap-2">
+        <div className="segmented-control grid grid-cols-2 gap-0.5 rounded-lg p-0.5">
           {(['png', 'jpg'] as const).map((fmt) => {
             const active = extractSettings.format === fmt
             return (
@@ -44,22 +44,20 @@ export const ExtractPanel: React.FC = () => {
                 key={fmt}
                 onClick={() => updateExtractSettings({ format: fmt })}
                 className={cn(
-                  'liquid-control flex flex-col items-start gap-1 px-3 py-3 rounded-xl border text-left transition-colors',
+                  'h-8 rounded-md text-[12px] font-medium transition-colors',
                   active
-                    ? 'border-accent/70 bg-white/12 shadow-[inset_0_1px_0_rgba(255,255,255,.13)]'
-                    : 'border-white/10 hover:border-white/22'
+                    ? 'segmented-control__item--active text-text'
+                    : 'text-text-subtle hover:text-text-muted'
                 )}
               >
-                <span className={cn('text-[14px] font-semibold uppercase', active ? 'text-accent' : 'text-text')}>
-                  {fmt}
-                </span>
-                <span className="text-[12px] text-text-muted">
-                  {fmt === 'png' ? 'Lossless' : 'Smaller size'}
-                </span>
+                {fmt === 'png' ? 'PNG' : 'JPEG'}
               </button>
             )
           })}
         </div>
+        <p className="text-[11px] text-text-subtle">
+          {extractSettings.format === 'png' ? 'Lossless output.' : 'Smaller, widely compatible output.'}
+        </p>
       </div>
 
       <div className="liquid-control flex flex-col gap-3 rounded-xl p-3.5">

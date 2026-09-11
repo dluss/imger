@@ -26,7 +26,7 @@ export const HomeScreen: React.FC = () => {
           <h1 aria-label="IMGer" className="hero-wordmark">IMGer</h1>
           <p className="hero-statement">Your images, engineered.</p>
           <p className="hero-description">
-            Compress, convert, resize and extract media privately on your device.
+            Remove backgrounds, compress, convert, resize and extract media privately on your device.
           </p>
 
           <div className="hero-actions">
