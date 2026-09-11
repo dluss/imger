@@ -128,52 +128,23 @@ export async function compressImage(
 
     await fs.mkdir(outDir, { recursive: true })
 
-    let pipeline = await openImage(src)
-
-    switch (outFormat) {
-      case 'png':
-        pipeline = pipeline.png({
-          compressionLevel: 9,
-          palette: true,
-          quality: opts.quality ?? 85,
-          effort: 10,
-        })
-        break
-      case 'jpg':
-      case 'jpeg':
-        pipeline = pipeline.jpeg({
-          quality: opts.quality ?? 82,
-          mozjpeg: true,
-          progressive: true,
-          trellisQuantisation: true,
-          overshootDeringing: true,
-        })
-        break
-      case 'webp':
-        pipeline = pipeline.webp({
-          quality: opts.quality ?? 82,
-          effort: 6,
-          smartSubsample: true,
-        })
-        break
-      case 'avif':
-        pipeline = pipeline.avif({
-          quality: opts.quality ?? 60,
-          effort: 7,
-        })
-        break
-      case 'gif':
-        pipeline = pipeline.gif({ effort: 10 })
-        break
-      case 'tiff':
-        pipeline = pipeline.tiff({ quality: opts.quality ?? 90, compression: 'lzw' })
-        break
-    }
+    const encoded = await encodeSmallest(src, outFormat, opts.quality)
 
     outPath = await resolveOutputPath(src, outDir, name, outExt, 'compressed')
-    await pipeline.toFile(outPath)
 
-    const [origStat, outStat] = await Promise.all([fs.stat(src), fs.stat(outPath)])
+    const origStat = await fs.stat(src)
+
+    // Never emit a file larger than the source. Re-encoding an already-optimised
+    // image can inflate it; in that case copy the original through untouched, as
+    // long as we aren't changing container format.
+    const keepOriginal = encoded.length >= origStat.size && sameContainer(src, outFormat)
+    if (keepOriginal) {
+      await fs.copyFile(src, outPath)
+    } else {
+      await fs.writeFile(outPath, encoded)
+    }
+
+    const outStat = await fs.stat(outPath)
     return { src, outPath, originalSize: origStat.size, outputSize: outStat.size }
   } catch (err) {
     return {
@@ -181,6 +152,69 @@ export async function compressImage(
       outPath,
       error: `${String(err)}${outPath ? ` [src=${src}] [out=${outPath}]` : ` [src=${src}] [outDir=${outDir}]`}`,
     }
+  }
+}
+
+/** True when the output format writes the same container the source already uses. */
+function sameContainer(src: string, outFormat: OutputFormat): boolean {
+  if (isHeicPath(src)) return false
+  const srcExt = path.extname(src).toLowerCase().slice(1)
+  const normalise = (value: string): string => (value === 'jpeg' ? 'jpg' : value)
+  return normalise(srcExt) === normalise(outFormat)
+}
+
+/**
+ * Encode `src` to `outFormat`, returning the smallest valid result.
+ *
+ * PNG is the notable case: `palette: true` quantises to <=256 colours, which is a
+ * large win for flat graphics and screenshots but *inflates* photographic images,
+ * where the palette plus dithering costs more than plain truecolor. Rather than
+ * guessing from the content, encode both ways and keep the smaller buffer.
+ */
+async function encodeSmallest(
+  src: string,
+  outFormat: OutputFormat,
+  quality?: number
+): Promise<Buffer> {
+  switch (outFormat) {
+    case 'png': {
+      const [palette, truecolor] = await Promise.all([
+        (await openImage(src))
+          .png({ compressionLevel: 9, palette: true, quality: quality ?? 85, effort: 10 })
+          .toBuffer(),
+        (await openImage(src))
+          .png({ compressionLevel: 9, palette: false, effort: 10 })
+          .toBuffer(),
+      ])
+      return palette.length <= truecolor.length ? palette : truecolor
+    }
+    case 'jpg':
+    case 'jpeg':
+      return (await openImage(src))
+        .jpeg({
+          quality: quality ?? 82,
+          mozjpeg: true,
+          progressive: true,
+          trellisQuantisation: true,
+          overshootDeringing: true,
+        })
+        .toBuffer()
+    case 'webp':
+      return (await openImage(src))
+        .webp({ quality: quality ?? 82, effort: 6, smartSubsample: true })
+        .toBuffer()
+    case 'avif':
+      return (await openImage(src))
+        .avif({ quality: quality ?? 60, effort: 7 })
+        .toBuffer()
+    case 'gif':
+      return (await openImage(src)).gif({ effort: 10 }).toBuffer()
+    case 'tiff':
+      return (await openImage(src))
+        .tiff({ quality: quality ?? 90, compression: 'lzw' })
+        .toBuffer()
+    default:
+      return (await openImage(src)).toBuffer()
   }
 }
 

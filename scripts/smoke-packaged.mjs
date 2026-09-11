@@ -31,10 +31,13 @@ const script = `
   const fs = require('fs');
   const cp = require('child_process');
   const { Worker } = require('worker_threads');
+  const path = require('path');
+  const sharp = require(${JSON.stringify(path.join(asarPath, 'node_modules', 'sharp'))});
+  const ort = require(${JSON.stringify(path.join(asarPath, 'node_modules', 'onnxruntime-node'))});
+  const backgroundModel = ${JSON.stringify(path.join(resourcesDir, 'models', 'birefnet-lite-matting.onnx'))};
   const heicDecoderPath = ${JSON.stringify(path.join(asarPath, 'node_modules', 'heic-decode'))};
   const decodeHeic = require(heicDecoderPath);
-  let ffmpeg = require(${JSON.stringify(path.join(asarPath, 'node_modules', 'ffmpeg-static'))});
-  ffmpeg = ffmpeg.replace(/([\\\\/])app\\.asar([\\\\/])/i, '$1app.asar.unpacked$2');
+  const ffmpeg = ${JSON.stringify(path.join(resourcesDir, 'ffmpeg', process.platform === 'win32' ? 'ffmpeg.exe' : 'ffmpeg'))};
   if (!fs.existsSync(ffmpeg)) throw new Error('Physical FFmpeg missing: ' + ffmpeg);
   const clip = ${JSON.stringify(clipPath)};
   const frame = ${JSON.stringify(framePath)};
@@ -61,8 +64,25 @@ const script = `
     worker.once('error', reject);
     worker.postMessage(fs.readFileSync(heicSample));
   }) : Promise.resolve('ready');
-  verifyHeic.then(heic => {
-    console.log('node=' + process.versions.node + ' ffmpeg=' + ffmpeg + ' duration=' + duration + ' frame=' + fs.statSync(frame).size + ' heic=' + heic);
+  const verifyBackground = sharp(frame).resize(1024, 1024, { fit: 'fill' }).removeAlpha().raw().toBuffer().then(async data => {
+    if (!fs.existsSync(backgroundModel)) throw new Error('Packaged BiRefNet model is missing.');
+    const plane = 1024 * 1024;
+    const input = new Float32Array(plane * 3);
+    const mean = [0.485, 0.456, 0.406];
+    const std = [0.229, 0.224, 0.225];
+    for (let pixel = 0; pixel < plane; pixel++) {
+      input[pixel] = (data[pixel * 3] / 255 - mean[0]) / std[0];
+      input[plane + pixel] = (data[pixel * 3 + 1] / 255 - mean[1]) / std[1];
+      input[plane * 2 + pixel] = (data[pixel * 3 + 2] / 255 - mean[2]) / std[2];
+    }
+    const session = await ort.InferenceSession.create(backgroundModel, { executionProviders: ['cpu'] });
+    const output = await session.run({ input_image: new ort.Tensor('float32', input, [1, 3, 1024, 1024]) });
+    const matte = output.output_image || Object.values(output)[0];
+    if (!matte || matte.data.length !== plane) throw new Error('Packaged BiRefNet model returned an invalid matte.');
+    return matte.data.length;
+  });
+  Promise.all([verifyHeic, verifyBackground]).then(([heic, background]) => {
+    console.log('node=' + process.versions.node + ' ffmpeg=' + ffmpeg + ' duration=' + duration + ' frame=' + fs.statSync(frame).size + ' heic=' + heic + ' background=' + background);
   }).catch(error => {
     console.error(error);
     process.exitCode = 1;
@@ -73,7 +93,7 @@ try {
   const result = spawnSync(executable, ['-e', script], {
     env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' },
     encoding: 'utf8',
-    timeout: 30_000,
+    timeout: 120_000,
   })
   if (result.status !== 0) throw new Error(result.stderr || result.stdout || `Smoke process exited ${result.status}`)
   process.stdout.write(result.stdout)
