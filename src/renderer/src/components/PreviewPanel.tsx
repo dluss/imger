@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react'
-import { X, Film, Image as ImageIcon } from 'lucide-react'
+import { X, Film, Image as ImageIcon, FolderOpen } from 'lucide-react'
 import { cn, formatBytes } from '../lib/utils'
 import { formatTimelineTime, parseTimecode } from '../lib/timecode'
 import type { FileItem } from '../types'
+import { useAppStore } from '../store/useAppStore'
 
 interface PreviewPanelProps {
   file: FileItem
@@ -33,6 +34,7 @@ const MetaRow: React.FC<{ label: string; value: string }> = ({ label, value }) =
 )
 
 export const PreviewPanel: React.FC<PreviewPanelProps> = ({ file, onClose }) => {
+  const mode = useAppStore((state) => state.mode)
   const [outputPreview, setOutputPreview] = useState<string | null>(null)
   const [exif, setExif] = useState<ExifData | null>(null)
   const [exifLoading, setExifLoading] = useState(false)
@@ -86,7 +88,10 @@ export const PreviewPanel: React.FC<PreviewPanelProps> = ({ file, onClose }) => 
       </div>
 
       {/* Thumbnail */}
-      <div className="relative h-[200px] overflow-hidden border-b border-border/8 flex-shrink-0 bg-black/30">
+      <div className={cn(
+        'queue-card-thumb relative h-[200px] overflow-hidden border-b border-border/8 flex-shrink-0',
+        mode === 'remove-bg' && outputPreview && 'transparency-grid'
+      )}>
         {previewSrc ? (
           <img
             src={previewSrc}
@@ -104,14 +109,14 @@ export const PreviewPanel: React.FC<PreviewPanelProps> = ({ file, onClose }) => 
         )}
 
         {file.framePreviewLoading && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/45 backdrop-blur-[2px]" aria-live="polite">
+          <div className="queue-card-scrim absolute inset-0 flex flex-col items-center justify-center gap-2 backdrop-blur-[2px] text-white/70" aria-live="polite">
             <span className="h-5 w-5 animate-spin rounded-full border-2 border-white/20 border-t-white/85" />
-            <span className="text-[11px] font-medium text-white/70">Rendering selected frame</span>
+            <span className="text-[11px] font-medium">Rendering selected frame</span>
           </div>
         )}
 
         {previewSeconds !== null && !file.framePreviewLoading && (
-          <span className="absolute bottom-2 right-2 rounded-md border border-white/10 bg-black/70 px-2 py-1 font-mono text-[10px] tabular-nums text-white/80 backdrop-blur-md">
+          <span className="queue-card-overlay--strong queue-card-overlay absolute bottom-2 right-2 rounded-md px-2 py-1 font-mono text-[10px] tabular-nums backdrop-blur-md">
             {formatTimelineTime(previewSeconds)}
           </span>
         )}
@@ -149,7 +154,7 @@ export const PreviewPanel: React.FC<PreviewPanelProps> = ({ file, onClose }) => 
               <span className="font-mono text-text tabular-nums">{formatTimelineTime(previewSeconds)}</span>
             </div>
           ) : null}
-          {file.outputSize != null && (
+          {file.outputSize != null && mode !== 'remove-bg' && (
             <>
               <div className="flex justify-between text-[13px]">
                 <span className="text-text-muted">Output</span>
@@ -207,10 +212,34 @@ export const PreviewPanel: React.FC<PreviewPanelProps> = ({ file, onClose }) => 
           </div>
         )}
 
-        {/* Output path */}
+        {/* Saved output */}
         {file.outputPath && (
-          <div className="info-surface p-3 rounded-lg text-[12px] text-text-muted break-all font-mono leading-relaxed">
-            {file.outputPath}
+          <div>
+            <div className="flex items-center gap-2 pt-3 mb-3 border-t border-border/8">
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-text-subtle">
+                Saved As
+              </span>
+            </div>
+            <div className="info-surface flex items-center gap-2 rounded-lg p-3">
+              <span
+                className="min-w-0 flex-1 truncate font-mono text-[12px] text-text"
+                title={file.outputPath}
+              >
+                {file.outputPath.split(/[/\\]/).pop()}
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  const directory = file.outputPath!.replace(/[/\\][^/\\]+$/, '')
+                  if (directory) void window.api.openOutputFolder(directory)
+                }}
+                className="shrink-0 rounded-md p-1 text-text-muted transition-colors hover:bg-text/[0.06] hover:text-text"
+                title="Show in folder"
+                aria-label="Show in folder"
+              >
+                <FolderOpen size={14} strokeWidth={1.75} />
+              </button>
+            </div>
           </div>
         )}
 

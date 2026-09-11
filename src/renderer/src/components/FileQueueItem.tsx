@@ -13,73 +13,88 @@ interface FileQueueItemProps {
 
 export const FileQueueItem: React.FC<FileQueueItemProps> = React.memo(({ file, onClick, isSelected }) => {
   const removeFile = useAppStore((state) => state.removeFile)
+  const mode = useAppStore((state) => state.mode)
   const [imgError, setImgError] = useState(false)
-  const savings = file.outputSize && file.size ? formatSavings(file.size, file.outputSize) : null
-  const previewSrc = file.framePreview || file.preview
+  const [processedPreview, setProcessedPreview] = useState<string | null>(null)
+  const savings = mode !== 'remove-bg' && file.outputSize && file.size ? formatSavings(file.size, file.outputSize) : null
+  const previewSrc = file.framePreview || processedPreview || file.preview
   const previewSeconds = file.framePreviewTimestamp
     ? parseTimecode(file.framePreviewTimestamp)
     : null
 
   useEffect(() => setImgError(false), [previewSrc])
 
+  useEffect(() => {
+    let active = true
+    if (!file.outputPath || file.isVideo) {
+      setProcessedPreview(null)
+      return () => { active = false }
+    }
+    window.api.getImagePreview(file.outputPath)
+      .then((preview) => { if (active) setProcessedPreview(preview) })
+      .catch(() => { if (active) setProcessedPreview(null) })
+    return () => { active = false }
+  }, [file.outputPath, file.isVideo])
+
+  // Once the file is written, the card should describe the result rather than
+  // the input - the badge and preview already switched, so the name and size
+  // were the odd ones out.
+  const isDone = file.status === 'done' && Boolean(file.outputPath)
+  const displayPath = isDone ? file.outputPath : undefined
+  const displayName = displayPath ? displayPath.split(/[/\\]/).pop()! : file.name
+  const displaySize = isDone && file.outputSize != null ? file.outputSize : file.size
+
   return (
     <div
       className={cn(
-        'group relative overflow-hidden rounded-xl border cursor-pointer transition-all duration-100',
-        isSelected
-          ? 'border-accent/60'
-          : 'border-white/10 hover:border-white/20',
-        file.status === 'error' && 'border-danger/40'
+        'queue-card group relative overflow-hidden rounded-xl border cursor-pointer transition-all duration-100',
+        isSelected && 'queue-card--selected',
+        file.status === 'error' && 'queue-card--error'
       )}
       onClick={onClick}
-      style={{
-        backdropFilter: 'blur(10px)',
-        WebkitBackdropFilter: 'blur(10px)',
-        background: 'rgba(10, 10, 12, 0.74)',
-      }}
     >
       {/* Thumbnail */}
-      <div className="relative aspect-square bg-black/40">
+      <div className={cn('queue-card-thumb relative aspect-square', mode === 'remove-bg' && processedPreview && 'transparency-grid')}>
         {previewSrc && !imgError ? (
           <img
             src={previewSrc}
             alt={file.framePreview ? `Frame from ${file.name}` : file.name}
-            className={cn('w-full h-full', file.isVideo ? 'object-contain' : 'object-cover')}
+            className={cn('w-full h-full', file.isVideo || processedPreview ? 'object-contain' : 'object-cover')}
             onError={() => setImgError(true)}
           />
         ) : (
           <div className="w-full h-full flex items-center justify-center">
             {file.isVideo ? (
-              <Film size={32} className="text-white/25" />
+              <Film size={32} className="text-text-subtle" />
             ) : (
-              <ImageIcon size={32} className="text-white/25" />
+              <ImageIcon size={32} className="text-text-subtle" />
             )}
           </div>
         )}
 
         {file.status === 'processing' && (
-          <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
+          <div className="queue-card-scrim absolute inset-0 flex items-center justify-center">
             <Loader2 size={24} className="animate-spin text-accent" />
           </div>
         )}
 
         {file.framePreviewLoading && (
-          <div className="absolute inset-0 bg-black/45 backdrop-blur-[2px] flex flex-col items-center justify-center gap-2">
-            <Loader2 size={21} className="animate-spin text-white/85" />
-            <span className="text-[11px] font-medium text-white/70">Updating frame</span>
+          <div className="queue-card-scrim absolute inset-0 backdrop-blur-[2px] flex flex-col items-center justify-center gap-2 text-white/85">
+            <Loader2 size={21} className="animate-spin" />
+            <span className="text-[11px] font-medium">Updating frame</span>
           </div>
         )}
 
         {file.framePreviewError && !file.framePreviewLoading && (
-          <div className="absolute inset-x-3 bottom-3 rounded-lg border border-white/10 bg-black/75 px-2.5 py-2 text-center text-[10px] text-white/65 backdrop-blur-md">
+          <div className="queue-card-overlay--strong queue-card-overlay absolute inset-x-3 bottom-3 rounded-lg px-2.5 py-2 text-center text-[10px] backdrop-blur-md">
             {file.framePreviewError}
           </div>
         )}
 
         {/* Top overlay row */}
         <div className="absolute inset-x-0 top-0 flex items-center justify-between p-2">
-          <span className="text-[11px] font-bold uppercase bg-black/60 text-white/75 px-1.5 py-0.5 rounded">
-            {file.ext}
+          <span className="queue-card-overlay text-[11px] font-bold uppercase px-1.5 py-0.5 rounded">
+            {mode === 'remove-bg' && file.status === 'done' ? 'PNG' : file.ext}
           </span>
 
           <div className="flex items-center gap-1">
@@ -95,7 +110,7 @@ export const FileQueueItem: React.FC<FileQueueItemProps> = React.memo(({ file, o
             )}
             <button
               onClick={(e) => { e.stopPropagation(); removeFile(file.id) }}
-              className="w-6 h-6 rounded-md bg-black/65 flex items-center justify-center text-white/50 hover:text-danger hover:bg-danger/20 transition-all flex-shrink-0"
+              className="queue-card-overlay--strong queue-card-overlay w-6 h-6 rounded-md flex items-center justify-center hover:text-danger transition-all flex-shrink-0"
               title="Remove file"
             >
               <Trash2 size={12} />
@@ -104,22 +119,22 @@ export const FileQueueItem: React.FC<FileQueueItemProps> = React.memo(({ file, o
         </div>
 
         {previewSeconds !== null && !file.framePreviewLoading && (
-          <span className="absolute bottom-2 left-2 rounded-md border border-white/10 bg-black/70 px-1.5 py-1 font-mono text-[10px] tabular-nums text-white/75 backdrop-blur-md">
+          <span className="queue-card-overlay--strong queue-card-overlay absolute bottom-2 left-2 rounded-md px-1.5 py-1 font-mono text-[10px] tabular-nums backdrop-blur-md">
             {formatTimelineTime(previewSeconds)}
           </span>
         )}
       </div>
 
-      {/* Info — solid dark bg so text is always readable */}
-      <div
-        className="px-3 py-3"
-        style={{ background: 'rgba(9, 9, 11, 0.9)' }}
-      >
-        <div className="text-[13px] text-text font-medium truncate leading-snug" title={file.name}>
-          {file.name}
+      {/* Info — opaque surface so text is always readable */}
+      <div className="queue-card-info px-3 py-3">
+        <div
+          className="text-[13px] text-text font-medium truncate leading-snug"
+          title={displayPath ?? displayName}
+        >
+          {displayName}
         </div>
         <div className="mt-1 flex items-center gap-2 text-[12px]">
-          <span className="text-text-muted">{formatBytes(file.size)}</span>
+          <span className="text-text-muted">{formatBytes(displaySize)}</span>
           {savings && (
             <span className={cn('font-medium', savings.startsWith('-') ? 'text-success' : 'text-warning')}>
               {savings}
