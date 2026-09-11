@@ -1,18 +1,34 @@
 import { createRequire } from 'module'
 import { spawn } from 'child_process'
 import fs from 'fs'
+import path from 'path'
 
 const require = createRequire(import.meta.url)
-const ffmpegStatic = require('ffmpeg-static') as string | null
 
 export function normalizeAsarPath(binaryPath: string, packaged: boolean): string {
   if (!packaged) return binaryPath
   return binaryPath.replace(/([\\/])app\.asar([\\/])/i, '$1app.asar.unpacked$2')
 }
 
-export function getFfmpegPath(packaged = process.env.NODE_ENV === 'production'): string {
-  if (!ffmpegStatic) throw new Error('Bundled FFmpeg is unavailable for this platform.')
-  const resolved = normalizeAsarPath(ffmpegStatic, packaged || ffmpegStatic.includes('app.asar'))
+function isPackaged(): boolean {
+  // NODE_ENV is not set in a packaged Electron main process, so asking Electron
+  // directly is the only reliable signal. Read lazily and defensively so the
+  // module stays importable (and testable) outside Electron.
+  try {
+    return require('electron').app?.isPackaged === true
+  } catch {
+    return false
+  }
+}
+
+export function getFfmpegPath(packaged = isPackaged()): string {
+  const executable = process.platform === 'win32' ? 'ffmpeg.exe' : 'ffmpeg'
+  const resourcesPath = (process as NodeJS.Process & { resourcesPath?: string }).resourcesPath
+  const developmentPath = packaged ? null : require('ffmpeg-static') as string | null
+  const resolved = packaged
+    ? path.join(resourcesPath ?? path.dirname(process.execPath), 'ffmpeg', executable)
+    : normalizeAsarPath(developmentPath ?? '', false)
+  if (!resolved) throw new Error('Bundled FFmpeg is unavailable for this platform.')
   if (!fs.existsSync(resolved)) {
     throw new Error(`Bundled FFmpeg was not found at ${resolved}`)
   }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { normalizeAsarPath } from './media-tools'
+import { getFfmpegPath, normalizeAsarPath } from './media-tools'
 
 describe('normalizeAsarPath', () => {
   it('rewrites Windows packaged executable paths', () => {
@@ -12,5 +12,9 @@ describe('normalizeAsarPath', () => {
       .toContain('/app.asar.unpacked/node_modules/')
     expect(normalizeAsarPath('/repo/node_modules/ffmpeg-static/ffmpeg', false))
       .toBe('/repo/node_modules/ffmpeg-static/ffmpeg')
+  })
+
+  it('resolves the installed development binary', () => {
+    expect(getFfmpegPath(false)).toMatch(/ffmpeg(?:\.exe)?$/)
   })
 })
