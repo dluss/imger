@@ -160,8 +160,16 @@ export function refineAlphaValue(
     refined = t * t * (3 - 2 * t)
   }
 
-  if (preserveShadows && alpha > 0.012 && alpha < 0.48) {
-    refined = Math.max(refined, Math.pow(alpha, 0.78) * 0.84)
+  if (preserveShadows && alpha > 0.05 && alpha < 0.30) {
+    // A cast shadow is a broad, low-alpha region; a soft edge is a narrow ramp
+    // that climbs past this band. Flooring the whole ramp (as a wider band did)
+    // re-introduced the halo the contrast curve above exists to remove, so keep
+    // the floor low and well under the ramp's midpoint, and blend it in rather
+    // than clamping to it.
+    const shadow = Math.pow(alpha, 0.78) * 0.62
+    const edgeOfBand = Math.min(1, (alpha - 0.05) / 0.10, (0.30 - alpha) / 0.10)
+    const weight = Math.max(0, edgeOfBand)
+    refined = Math.max(refined, shadow * weight)
   } else if (!preserveShadows && alpha < 0.2) {
     refined *= alpha / 0.2
   }

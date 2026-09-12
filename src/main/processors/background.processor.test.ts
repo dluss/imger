@@ -65,6 +65,25 @@ describe('background matte refinement', () => {
     expect(midRange('balanced')).toBeLessThan(midRange('detail'))
   })
 
+  it('keeps the shadow floor from widening the balanced edge ramp', () => {
+    // Preserving shadows must not re-introduce the halo the contrast curve
+    // removes: a matte value that reads as background has to stay transparent,
+    // and the ramp above the shadow band has to match the no-shadow curve.
+    expect(refineAlphaValue(10, 'balanced', true)).toBe(0)
+    for (const byte of [90, 110, 130, 160, 200]) {
+      expect(refineAlphaValue(byte, 'balanced', true)).toBe(
+        refineAlphaValue(byte, 'balanced', false)
+      )
+    }
+  })
+
+  it('still lifts a broad cast shadow into visible alpha', () => {
+    // The shadow band itself must survive, or preserveShadows does nothing.
+    expect(refineAlphaValue(50, 'balanced', true)).toBeGreaterThan(
+      refineAlphaValue(50, 'balanced', false)
+    )
+  })
+
   it('clears backdrop tint from wispy pixels with no solid neighbour', () => {
     // Hair and netting leave low-alpha pixels several px from anything opaque.
     // Those were skipped entirely, which is what left a grey halo around them.
