@@ -1,0 +1,78 @@
+appId: com.imger.app
+productName: IMGer
+copyright: Copyright © 2024 IMGer
+
+directories:
+  buildResources: resources
+  output: dist
+
+files:
+  - out/**/*
+  - '!out/*.tsbuildinfo'
+  - '!**/.eslintrc.json'
+  - '!**/node_modules/*/{CHANGELOG.md,README.md,README,readme.md,readme}'
+  - '!**/node_modules/*/{test,__tests__,tests,powered-test,example,examples}'
+  - '!**/node_modules/*.d.ts'
+  - '!**/node_modules/.bin'
+
+extraResources:
+  # Shipped with the app so the license terms travel with every binary.
+  - from: LICENSE
+    to: LICENSE.txt
+  - from: THIRD_PARTY_NOTICES.md
+    to: THIRD_PARTY_NOTICES.md
+  - from: resources/ico-transparent.png
+    to: ico-transparent.png
+  - from: resources/models
+    to: models
+  - from: node_modules/ffmpeg-static
+    to: ffmpeg
+    filter:
+      - ffmpeg*
+      - LICENSE
+
+asarUnpack:
+  - node_modules/sharp/**
+  - node_modules/@img/**
+  - node_modules/onnxruntime-node/**
+
+win:
+  executableName: IMGer
+  target:
+    - target: nsis
+      arch: [x64]
+    - target: portable
+      arch: [x64]
+  icon: resources/icon.ico
+
+nsis:
+  artifactName: IMGer-Setup-${version}.${ext}
+  shortcutName: IMGer
+  uninstallDisplayName: IMGer
+  createDesktopShortcut: always
+  createStartMenuShortcut: true
+
+mac:
+  hardenedRuntime: true
+  notarize: true
+  entitlements: build/entitlements.mac.plist
+  entitlementsInherit: build/entitlements.mac.plist
+  extendInfo:
+    - NSCameraUsageDescription: Application requests access to the device's camera.
+    - NSMicrophoneUsageDescription: Application requests access to the device's microphone.
+    - NSDocumentsFolderUsageDescription: Application requests access to the user's Documents folder.
+    - NSDownloadsFolderUsageDescription: Application requests access to the user's Downloads folder.
+  target:
+    - target: dmg
+  icon: resources/ico-transparent.png
+
+dmg:
+  artifactName: IMGer-${version}-${arch}.${ext}
+
+linux:
+  target:
+    - AppImage
+    - snap
+  maintainer: electronjs.org
+  category: Utility
+  icon: resources/ico-transparent.png

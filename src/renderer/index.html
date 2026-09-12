@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="midnight">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; script-src 'self'" />
+    <title>Imger</title>
+    <style>
+      #initial-cover {
+        position: fixed;
+        inset: 0;
+        background: var(--initial-cover, #08080b);
+        z-index: 99999;
+        pointer-events: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="initial-cover"></div>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

@@ -1,0 +1,11 @@
+{
+  "name": "BiRefNet Lite Matting",
+  "source": "https://huggingface.co/ZhengPeng7/BiRefNet_lite-matting",
+  "revision": "99c33412e3f58e1f33187abdc8c435c645243690",
+  "artifact": "birefnet-lite-matting.onnx",
+  "download": "https://github.com/dluss/imger/releases/download/model-v1/birefnet-lite-matting.onnx",
+  "sha256": "234f71260aacf1dd17922a0fcafbfd64c742e627150845bf90bb561e5cf2ec9b",
+  "input": "float32[1,3,1024,1024]",
+  "output": "float32[1,1,1024,1024]",
+  "license": "MIT"
+}
