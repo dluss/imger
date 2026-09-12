@@ -340,7 +340,11 @@ async function resizeMask(mask: Uint8Array, width: number, height: number): Prom
     raw: { width: MODEL_SIZE, height: MODEL_SIZE, channels: 1 },
   })
     .extract({ left: 0, top: 0, width: extent.width, height: extent.height })
-    .resize(width, height, { fit: 'fill', kernel: sharp.kernel.lanczos3 })
+    // Mitchell rather than Lanczos: a matte is a step function, and Lanczos
+    // rings on steps (it undershoots below 0 and overshoots past 255). Clamped,
+    // that ringing became a non-monotonic alpha ramp -- 33, 4, 189 across three
+    // pixels -- which reads as a glow along the silhouette instead of an edge.
+    .resize(width, height, { fit: 'fill', kernel: sharp.kernel.mitchell })
     .toColourspace('b-w')
     .raw()
     .toBuffer()
@@ -455,17 +459,38 @@ export function decontaminateEdges(image: RawImage): void {
         }
       }
 
+      if (found && hasBackdrop) {
+        // Blending toward the neighbour average can only interpolate between
+        // the contaminated pixel and the subject estimate, so a low-alpha pixel
+        // keeps a fraction of the old backdrop no matter how hard it is pulled.
+        // That residue is the halo. Un-mix instead -- recover the true subject
+        // colour with C = (observed - (1 - a) * backdrop) / a -- and use the
+        // neighbour estimate only to keep the result plausible, since the
+        // division amplifies noise as alpha approaches zero.
+        const a = Math.max(0.08, alpha / 255)
+        const estimate = [subjectR, subjectG, subjectB]
+        // Trust the un-mix where there is enough signal; fall back to the
+        // neighbour estimate where dividing by a tiny alpha would be unstable.
+        const confidence = Math.min(1, a / 0.5)
+        for (let channel = 0; channel < 3; channel += 1) {
+          const backdrop = channel === 0 ? bgR : channel === 1 ? bgG : bgB
+          const unmixed = (original[index + channel] - (1 - a) * backdrop) / a
+          const guided = unmixed * confidence + estimate[channel] * (1 - confidence)
+          data[index + channel] = Math.round(Math.max(0, Math.min(255, guided)))
+        }
+        continue
+      }
+
       if (found) {
-        // A pixel can sit near full alpha and still carry a rim of old
-        // background, so weigh how far it strays from the subject colour too.
+        // No backdrop estimate available (the matte rejected too little to
+        // measure one), so the neighbour blend is the best guess left.
+        const transparency = 1 - alpha / 250
         const deviation =
           (Math.abs(data[index] - subjectR) +
             Math.abs(data[index + 1] - subjectG) +
             Math.abs(data[index + 2] - subjectB)) /
           (3 * 255)
-        const transparency = 1 - alpha / 250
         const pull = Math.min(1, Math.max(transparency, deviation * 1.35))
-
         data[index] = Math.round(data[index] * (1 - pull) + subjectR * pull)
         data[index + 1] = Math.round(data[index + 1] * (1 - pull) + subjectG * pull)
         data[index + 2] = Math.round(data[index + 2] * (1 - pull) + subjectB * pull)

@@ -129,6 +129,60 @@ describe('background matte refinement', () => {
     expect(data[wisp]).toBeLessThan(120)
   })
 
+  it('un-mixes a light backdrop out of a soft edge ramp', () => {
+    // The halo case: a multi-pixel soft ramp against a light studio wall, so
+    // the pixels a blend would reference are themselves contaminated. Pulling
+    // toward that average can only interpolate and leaves a share of the wall
+    // behind, which reads as a bright rim once composited on a dark backdrop.
+    const width = 40
+    const height = 40
+    const data = Buffer.alloc(width * height * 4)
+    const backdrop = [190, 183, 177]
+    const subject = [110, 88, 74]
+    // A three-pixel ramp, matching the matte's real edge width.
+    const ramp = [0.25, 0.55, 0.85]
+
+    for (let y = 0; y < height; y += 1) {
+      for (let x = 0; x < width; x += 1) {
+        const index = (y * width + x) * 4
+        const rampIndex = x - 17
+        if (x >= 20) {
+          data[index] = subject[0]
+          data[index + 1] = subject[1]
+          data[index + 2] = subject[2]
+          data[index + 3] = 255
+        } else if (rampIndex >= 0 && rampIndex < ramp.length) {
+          const a = ramp[rampIndex]
+          for (let channel = 0; channel < 3; channel += 1) {
+            data[index + channel] = Math.round(
+              subject[channel] * a + backdrop[channel] * (1 - a)
+            )
+          }
+          data[index + 3] = Math.round(a * 255)
+        } else {
+          data[index] = backdrop[0]
+          data[index + 1] = backdrop[1]
+          data[index + 2] = backdrop[2]
+          data[index + 3] = 0
+        }
+      }
+    }
+
+    decontaminateEdges({ data, width, height, channels: 4 })
+
+    // The outermost ramp pixel is the one that shows as halo: lowest alpha,
+    // furthest from anything solid, most backdrop in the recorded blend. The
+    // alpha is known exactly here, so un-mixing has a single right answer and
+    // the recovered colour should land on the subject rather than merely lean
+    // toward it -- a partial pull leaves the residue that reads as a rim.
+    const outer = (20 * width + 17) * 4
+    const residue =
+      Math.abs(data[outer] - subject[0]) +
+      Math.abs(data[outer + 1] - subject[1]) +
+      Math.abs(data[outer + 2] - subject[2])
+    expect(residue).toBeLessThanOrEqual(12)
+  })
+
   it('resolves the bundled model from the repo in development', async () => {
     const resolved = resolveBackgroundModelPath(false)
     expect(resolved.endsWith(path.join('resources', 'models', 'birefnet-lite-matting.onnx'))).toBe(true)
