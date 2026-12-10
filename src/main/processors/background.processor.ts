@@ -57,6 +57,24 @@ interface Bounds {
  * work, which freezes the window if run on the main thread. The worker is kept
  * alive between cutouts so the ~2s model load is paid only once.
  */
+/**
+ * onnxruntime's CPU memory arena crashes (SIGTRAP during inference) inside
+ * Electron on Apple silicon: it conflicts with the allocator Electron installs
+ * there. Plain Node and every other platform are unaffected, so the arena,
+ * which makes inference ~20% faster, stays on everywhere else.
+ */
+export function inferenceSessionOptions(
+  platform: NodeJS.Platform = process.platform,
+  arch: string = process.arch
+): Record<string, unknown> {
+  const options: Record<string, unknown> = { executionProviders: ['cpu'], graphOptimizationLevel: 'all' }
+  if (platform === 'darwin' && arch === 'arm64') {
+    options.enableCpuMemArena = false
+    options.enableMemPattern = false
+  }
+  return options
+}
+
 let workerPromise: Promise<Worker> | undefined
 let nextRequestId = 0
 
@@ -64,10 +82,7 @@ const WORKER_SOURCE = `
   const { parentPort, workerData } = require('worker_threads');
   const ort = require(workerData.ortPath);
   const MODEL_SIZE = 1024;
-  const ready = ort.InferenceSession.create(workerData.modelPath, {
-    executionProviders: ['cpu'],
-    graphOptimizationLevel: 'all',
-  });
+  const ready = ort.InferenceSession.create(workerData.modelPath, workerData.sessionOptions);
   parentPort.on('message', async (message) => {
     try {
       const session = await ready;
@@ -110,7 +125,11 @@ function getWorker(): Promise<Worker> {
     }
     const worker = new Worker(WORKER_SOURCE, {
       eval: true,
-      workerData: { modelPath, ortPath: require.resolve('onnxruntime-node') },
+      workerData: {
+        modelPath,
+        ortPath: require.resolve('onnxruntime-node'),
+        sessionOptions: inferenceSessionOptions(),
+      },
     })
     worker.unref()
     worker.once('error', () => {

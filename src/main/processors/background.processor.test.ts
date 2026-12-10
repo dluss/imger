@@ -6,6 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import {
   contentExtent,
   decontaminateEdges,
+  inferenceSessionOptions,
   refineAlphaValue,
   removeImageBackground,
   resolveBackgroundModelPath,
@@ -13,6 +14,18 @@ import {
 
 const require = createRequire(import.meta.url)
 const sharp = require('sharp') as typeof import('sharp').default
+
+describe('inference session options', () => {
+  it('disables the CPU memory arena only on Apple silicon', () => {
+    expect(inferenceSessionOptions('darwin', 'arm64')).toMatchObject({
+      enableCpuMemArena: false,
+      enableMemPattern: false,
+    })
+    for (const [platform, arch] of [['darwin', 'x64'], ['win32', 'x64'], ['linux', 'x64']] as const) {
+      expect(inferenceSessionOptions(platform, arch)).not.toHaveProperty('enableCpuMemArena')
+    }
+  })
+})
 
 describe('background matte refinement', () => {
   let smokeDir = ''

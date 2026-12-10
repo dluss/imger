@@ -72,7 +72,11 @@ const prelude = `
 
 // The app's real configuration: inference runs in a worker thread with full
 // graph optimisation (see background.processor.ts).
-const appSessionOptions = "{ executionProviders: ['cpu'], graphOptimizationLevel: 'all' }"
+// Mirrors inferenceSessionOptions(): the CPU memory arena crashes inside
+// Electron on Apple silicon, so the app turns it off there.
+const arenaOff = process.platform === 'darwin' && process.arch === 'arm64'
+const platformOptions = arenaOff ? ', enableCpuMemArena: false, enableMemPattern: false' : ''
+const appSessionOptions = `{ executionProviders: ['cpu'], graphOptimizationLevel: 'all'${platformOptions} }`
 
 const stages = [
   ['ffmpeg', `
@@ -121,7 +125,7 @@ const stages = [
   `],
   ['model, main thread, basic options', `
     if (!fs.existsSync(P.model)) throw new Error('Packaged BiRefNet model is missing.');
-    finish(runModel(require(P.ort), { executionProviders: ['cpu'] }));
+    finish(runModel(require(P.ort), { executionProviders: ['cpu']${platformOptions} }));
   `],
   ['model, main thread, app options', `
     finish(runModel(require(P.ort), ${appSessionOptions}));
@@ -142,19 +146,6 @@ const stages = [
   `],
 ]
 
-// Diagnostic variants: reported, never fail the run. They isolate which part
-// of onnxruntime's CPU execution a platform-specific crash comes from.
-const diagnosticStages = [
-  ['variant: single thread', `
-    finish(runModel(require(P.ort), { executionProviders: ['cpu'], intraOpNumThreads: 1, interOpNumThreads: 1, executionMode: 'sequential' }));
-  `],
-  ['variant: no memory arena', `
-    finish(runModel(require(P.ort), { executionProviders: ['cpu'], enableCpuMemArena: false, enableMemPattern: false }));
-  `],
-  ['variant: no graph optimisation', `
-    finish(runModel(require(P.ort), { executionProviders: ['cpu'], graphOptimizationLevel: 'disabled' }));
-  `],
-]
 
 function describe(result) {
   if (result.error) return result.error.message
@@ -191,10 +182,7 @@ function printNativeBacktrace(name, file) {
 const results = []
 let backtraced = false
 try {
-  for (const [name, body, diagnostic] of [
-    ...stages,
-    ...diagnosticStages.map(([name, body]) => [name, body, true]),
-  ]) {
+  for (const [name, body] of stages) {
     process.stdout.write(`\n[${name}]\n`)
     const file = writeStage(body)
     const result = spawnSync(executable, [file], { env: runAsNode, encoding: 'utf8', timeout: 180_000 })
@@ -202,7 +190,7 @@ try {
     const ok = result.status === 0
     if (result.stdout.trim()) process.stdout.write(`  ${result.stdout.trim()}\n`)
     process.stdout.write(ok ? '  PASS\n' : `  FAIL: ${describe(result)}\n`)
-    results.push({ name, ok, diagnostic, reason: ok ? '' : describe(result) })
+    results.push({ name, ok, reason: ok ? '' : describe(result) })
     if (!ok && result.signal && !backtraced && process.platform === 'darwin') {
       backtraced = true
       printNativeBacktrace(name, file)
@@ -213,11 +201,10 @@ try {
 }
 
 process.stdout.write(`\nnode runtime: ${executable} (${process.platform}-${process.arch})\n`)
-for (const { name, ok, diagnostic, reason } of results) {
-  const label = ok ? 'PASS' : diagnostic ? 'info' : 'FAIL'
-  process.stdout.write(`${label}  ${name}${reason ? ` (${reason})` : ''}\n`)
+for (const { name, ok, reason } of results) {
+  process.stdout.write(`${ok ? 'PASS' : 'FAIL'}  ${name}${reason ? ` (${reason})` : ''}\n`)
 }
-const failed = results.filter((result) => !result.ok && !result.diagnostic)
+const failed = results.filter((result) => !result.ok)
 if (failed.length) {
   console.error(`\n${failed.length} packaged smoke stage(s) failed.`)
   process.exit(1)
