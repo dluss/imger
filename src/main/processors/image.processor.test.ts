@@ -78,6 +78,28 @@ describe('compression never inflates the output', () => {
     expect(result.outputSize).toBeLessThanOrEqual(result.originalSize!)
   })
 
+  it('keeps a phone JPEG from growing when converted to WebP at 100%', async () => {
+    // Sensor-like noise is what a high-quality re-encode spends bytes on.
+    const width = 1080
+    const height = 1350
+    const raw = Buffer.alloc(width * height * 3)
+    let seed = 7
+    for (let i = 0; i < raw.length; i += 1) {
+      seed = (seed * 1103515245 + 12345) & 0x7fffffff
+      raw[i] = 110 + (seed % 60)
+    }
+    const src = path.join(dir, 'phone.jpg')
+    await sharp(raw, { raw: { width, height, channels: 3 } }).jpeg({ quality: 70 }).toFile(src)
+    const naive = await sharp(src).webp({ quality: 100, effort: 6, smartSubsample: true }).toBuffer()
+    const original = (await fs.stat(src)).size
+    expect(naive.length).toBeGreaterThan(original) // the case this test guards
+
+    const result = await compressImage(src, outDir, { format: 'webp', quality: 100 })
+
+    expect(result.error).toBeUndefined()
+    expect(result.outputSize).toBeLessThan(original)
+  })
+
   it('still shrinks a PNG that palette quantisation genuinely helps', async () => {
     const src = path.join(dir, 'flat.png')
     await sharp({

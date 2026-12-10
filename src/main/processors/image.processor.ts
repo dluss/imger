@@ -128,11 +128,23 @@ export async function compressImage(
 
     await fs.mkdir(outDir, { recursive: true })
 
-    const encoded = await encodeSmallest(src, outFormat, opts.quality)
+    const origStat = await fs.stat(src)
+    let encoded = await encodeSmallest(src, outFormat, opts.quality)
+
+    // Converting an already-compressed photo (a phone JPEG to WebP, say) at a
+    // high quality setting re-encodes its noise in detail and comes out heavier.
+    // This is the compression tool, so step the quality down until the result
+    // is smaller than the source, keeping the best size reached if none is.
+    if (encoded.length >= origStat.size && !sameContainer(src, outFormat) && LOSSY_FORMATS.has(outFormat)) {
+      const start = opts.quality ?? 100
+      for (const quality of FALLBACK_QUALITIES.filter((step) => step < start)) {
+        const attempt = await encodeSmallest(src, outFormat, quality)
+        if (attempt.length < encoded.length) encoded = attempt
+        if (attempt.length < origStat.size) break
+      }
+    }
 
     outPath = await resolveOutputPath(src, outDir, name, outExt, 'compressed')
-
-    const origStat = await fs.stat(src)
 
     // Never emit a file larger than the source. Re-encoding an already-optimised
     // image can inflate it; in that case copy the original through untouched, as
@@ -154,6 +166,9 @@ export async function compressImage(
     }
   }
 }
+
+const LOSSY_FORMATS = new Set<OutputFormat>(['jpg', 'jpeg', 'webp', 'avif'])
+const FALLBACK_QUALITIES = [90, 82, 75, 68, 60]
 
 /** True when the output format writes the same container the source already uses. */
 function sameContainer(src: string, outFormat: OutputFormat): boolean {

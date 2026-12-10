@@ -104,7 +104,7 @@ export const useAppStore = create<AppState>()(persist((set) => ({
   selectedFileId: null,
   fileMetadata: {},
 
-  compressSettings: { quality: 100, format: 'original' },
+  compressSettings: { quality: 80, format: 'original' },
   resizeSettings: {
     width: undefined,
     height: undefined,
@@ -309,7 +309,16 @@ export const useAppStore = create<AppState>()(persist((set) => ({
     set((st) => ({ downloads: st.downloads.filter((d) => d.id !== id) })),
 }), {
   name: 'imger.preferences.v1',
-  version: 1,
+  version: 2,
+  migrate: (persistedState, version) => {
+    const saved = (persistedState ?? {}) as Partial<AppState>
+    // Version 1 defaulted compression to 100%, which makes already-compressed
+    // photos bigger. Move anyone still on that default to the new one.
+    if (version < 2 && saved.compressSettings?.quality === 100) {
+      saved.compressSettings = { ...saved.compressSettings, quality: 80 }
+    }
+    return saved as AppState
+  },
   storage: createJSONStorage(() => localStorage),
   partialize: (state) => ({
     theme: state.theme,

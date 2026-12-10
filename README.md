@@ -54,7 +54,7 @@ Save a video from YouTube, TikTok, Instagram and many other sites with one paste
 
 ## Shrink files, not quality
 
-Compress a whole folder at once and see exactly what you saved on every file. Convert between JPG, PNG, WebP, AVIF, GIF and TIFF, including iPhone HEIC photos. When you keep the format, compression never leaves a file bigger than it started.
+Compress a whole folder at once and see exactly what you saved on every file. Convert between JPG, PNG, WebP, AVIF, GIF and TIFF, including iPhone HEIC photos. Compression never leaves a file bigger than it started, unless you convert to a lossless format such as PNG or TIFF.
 
 <p align="center"><img src="docs/screenshots/compress.webp" alt="Batch compression showing the space saved on each image" width="880" /></p>
 
