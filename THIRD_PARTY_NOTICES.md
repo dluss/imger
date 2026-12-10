@@ -37,7 +37,8 @@ Sharp package's own `LICENSE` file is retained inside the unpacked
 is no additional attribution text to reproduce.
 
 Sharp's prebuilt binaries bundle libvips and its transitive native libraries,
-which carry their own licenses (including LGPL-2.1+ for libvips itself, and
+which carry their own licenses (the prebuilt `@img/sharp-libvips-*` and
+`@img/sharp-win32-*` packages are distributed under LGPL-3.0-or-later, and
 separate terms for aom, cairo, exif, expat, fontconfig, freetype, fribidi,
 glib, harfbuzz, heif, highway, imagequant, lcms, mozjpeg, pango, pixman, png,
 rsvg, tiff, webp, xml2 and zlib-ng). Those libraries are redistributed
@@ -81,6 +82,15 @@ compilation and installation, is available from:
 If those URLs become unavailable, you may request the corresponding source by
 opening an issue on the IMGer repository, and it will be provided for at least
 three years from the date of distribution, in accordance with GPL-3.0 section 6.
+
+## yt-dlp
+
+- Project: https://github.com/yt-dlp/yt-dlp
+- License: Unlicense (public domain)
+
+IMGer does not bundle yt-dlp. When the download tool needs it, IMGer
+fetches the official, unmodified yt-dlp release binary from the project's
+GitHub releases and runs it as a separate process.
 
 ## libheif-js
 

@@ -4,7 +4,7 @@
   "description": "Professional image management and processing desktop app",
   "license": "SEE LICENSE IN LICENSE",
   "main": "out/main/index.js",
-  "author": "IMGer",
+  "author": "Daniil (https://github.com/dluss)",
   "scripts": {
     "dev": "electron-vite dev",
     "postinstall": "node scripts/fetch-model.mjs",

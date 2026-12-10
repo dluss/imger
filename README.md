@@ -150,7 +150,7 @@ Bug reports and focused feature requests are welcome in [GitHub Issues](https://
 
 ## Licence
 
-IMGer is proprietary software. Copyright © 2024-2026 IMGer. All rights reserved.
+IMGer is proprietary software. Copyright © 2026 Daniil ([@dluss](https://github.com/dluss)). All rights reserved.
 Use is governed by [LICENSE](LICENSE); redistribution, modification, and resale
 of IMGer itself are not permitted.
 
