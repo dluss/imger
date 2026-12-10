@@ -55,7 +55,7 @@ async function save(buffer, name) {
 }
 
 await save(await framed(raw('home'), 1600), 'hero')
-for (const name of ['remove-background', 'compress', 'extract-frame']) {
+for (const name of ['compress', 'download']) {
   await save(await framed(raw(name), 1400), name)
 }
 

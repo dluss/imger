@@ -41,7 +41,16 @@ Hair, fur, glass and soft shadows are the hard part of any cutout. IMGer runs th
 - **Natural shadows:** keep a subject's floor shadow, or remove it completely.
 - **Fast or Best:** trade a little quality for speed when you're working through hundreds of images.
 
-<p align="center"><img src="docs/screenshots/remove-background.webp" alt="Background removal with three finished cutouts" width="880" /></p>
+<p align="center"><img src="docs/screenshots/background-removal-before-after.webp" alt="Before and after: a portrait with curly hair, a long-haired cat and a sneaker, each cut out cleanly by IMGer" width="880" /></p>
+<p align="center"><sub>Every result above is IMGer's own unedited output.</sub></p>
+
+## Paste a link. Keep the media.
+
+Save a video from YouTube, TikTok, Instagram and many other sites with one paste. Pick the quality you want, or keep just the audio as an MP3. Private or age-restricted videos you have access to can use the sign-in from your own browser, so there's no password to hand over.
+
+<p align="center"><img src="docs/screenshots/download.webp" alt="The Download screen with a URL field, quality picker and audio-only switch" width="880" /></p>
+
+<sub>Only download media you own or have permission to keep, and follow each site's terms.</sub>
 
 ## Shrink files, not quality
 
@@ -49,13 +58,7 @@ Compress a whole folder at once and see exactly what you saved on every file. Co
 
 <p align="center"><img src="docs/screenshots/compress.webp" alt="Batch compression showing the space saved on each image" width="880" /></p>
 
-## The exact frame, every time
-
-Scrub through a video with a live preview, or type an exact timecode, and export that frame as a lossless PNG or a JPEG.
-
-<p align="center"><img src="docs/screenshots/extract-frame.webp" alt="Frame extraction with live preview and timecode" width="880" /></p>
-
-## And the rest of your image chores
+## And the rest of your chores
 
 | | |
 | --- | --- |
@@ -63,7 +66,7 @@ Scrub through a video with a live preview, or type an exact timecode, and export
 | **Presets** | One-click sizes for Instagram, TikTok, YouTube, X (Twitter), Facebook, 4K, web banners and A4/A5 print. |
 | **Rename** | Batch-rename with case rules and cleanup (camera prefixes, `(1)` and `- Copy` marks, stray spaces), with no name collisions. |
 | **Metadata** | Edit description, artist, copyright, keywords, date taken, camera and GPS location, or strip metadata entirely. |
-| **Download** | Save videos you own or are allowed to keep from supported sites, at the quality you pick or as audio only. |
+| **Extract Frame** | Scrub a video with a live preview or type an exact timecode, then export that frame as a lossless PNG or a JPEG. |
 
 ## Make it yours
 

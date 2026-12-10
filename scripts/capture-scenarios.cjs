@@ -23,12 +23,19 @@ module.exports = {
 
   async removeBackground(d) {
     await d.click('Remove BG')
-    await d.addFiles(['soft-dark.jpg', 'aura-glass-sculpture.jpg', 'film-sculpture.png'])
+    await d.addFiles(['portrait-hair.png', 'dog-fur.png', 'perfume-glass.png'])
+    await d.click('Fine detail Hair, fur, translucent edges')
     await d.click('Pick output folder')
     await d.click('Remove BG', { prefix: true, nth: 1 })
     await d.waitFor('3 done', 240000)
     await d.shot('remove-background')
     await d.click('Clear all')
+  },
+
+  async download(d) {
+    await d.click('Download')
+    await d.shot('download')
+    console.log('TEXTS ' + JSON.stringify(await d.texts()))
   },
 
   async compress(d) {
@@ -63,4 +70,35 @@ module.exports = {
     }
     await useTheme(d, 'midnight')
   },
+}
+
+// Edge-style comparison for picking README examples (not part of "all").
+module.exports.compareEdges = async function compareEdges(d) {
+  for (const [style, label] of [['balanced', 'Balanced Best default for most images'], ['clean', 'Clean cut Products and graphic assets']]) {
+    await d.click('Remove BG')
+    await d.addFiles(['dog-fur.png', 'perfume-glass.png'])
+    await d.click(label)
+    await d.click('Pick output folder').catch(() => {}) // already chosen on later passes
+    await d.click('Remove BG', { prefix: true, nth: 1 })
+    await d.waitFor('2 done', 240000)
+    await d.click('Clear all')
+    const fs = require('node:fs'), path = require('node:path')
+    const dir = path.join(process.argv[process.argv.length - 2], 'processed')
+    for (const name of ['dog-fur', 'perfume-glass']) {
+      const files = fs.readdirSync(dir).filter((f) => f.startsWith(name + '-cutout') && !f.includes('.'+style)).sort((a, b) => fs.statSync(path.join(dir, b)).mtimeMs - fs.statSync(path.join(dir, a)).mtimeMs)
+      fs.renameSync(path.join(dir, files[0]), path.join(dir, `${name}.${style}.png`))
+    }
+  }
+}
+
+// Ad-hoc cutout trial: CUT_FILES=a.png,b.png CUT_STYLE="<edge style label>" (not part of "all").
+module.exports.cutoutTrial = async function cutoutTrial(d) {
+  const files = process.env.CUT_FILES.split(',')
+  await d.click('Remove BG')
+  await d.addFiles(files)
+  await d.click(process.env.CUT_STYLE)
+  await d.click('Pick output folder').catch(() => {})
+  await d.click('Remove BG', { prefix: true, nth: 1 })
+  await d.waitFor(`${files.length} done`, 240000)
+  await d.click('Clear all')
 }

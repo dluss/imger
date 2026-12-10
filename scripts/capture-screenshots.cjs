@@ -125,7 +125,7 @@ app.on('browser-window-created', (_event, win) => {
       win.center()
       await sleep(4500) // splash screen
       const d = driver(win)
-      const run = scenario === 'all' ? Object.keys(scenarios) : scenario.split(',')
+      const run = scenario === 'all' ? Object.keys(scenarios).filter((name) => !['compareEdges', 'cutoutTrial'].includes(name)) : scenario.split(',')
       for (const name of run) {
         console.log(`-- ${name}`)
         await scenarios[name](d)
