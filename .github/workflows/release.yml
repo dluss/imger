@@ -81,7 +81,9 @@ jobs:
 
       - name: Verify release tag matches package version
         if: startsWith(github.ref, 'refs/tags/v')
-        run: npm run check:release-version
+        run: |
+          npm run check:release-version
+          node scripts/readme-downloads.mjs --check
 
       - name: Select macOS distribution mode
         if: runner.os == 'macOS'

@@ -60,14 +60,18 @@ IMGer includes Midnight, Mineral Light, Graphite, Pearl Sage, Atelier Hikari, At
 
 ## Downloads
 
-Download the installer for your machine from [GitHub Releases](https://github.com/dluss/imger/releases/latest).
+Download the latest version for your machine:
 
-| Platform | File | Hardware |
+<!-- downloads:start -->
+| Platform | Download | Hardware |
 | --- | --- | --- |
-| Windows | `IMGer-Setup-<version>.exe` | Windows x64 |
-| Windows portable | `IMGer <version>.exe` | Windows x64 |
-| macOS Apple silicon | `IMGer-<version>-arm64.dmg` | M1, M2, M3, M4, and newer Apple chips |
-| macOS Intel | `IMGer-<version>-x64.dmg` | Intel Macs |
+| Windows installer | [IMGer-Setup-1.2.0.exe](https://github.com/dluss/imger/releases/download/v1.2.0/IMGer-Setup-1.2.0.exe) | Windows 10 and 11, x64 |
+| Windows portable | [IMGer.1.2.0.exe](https://github.com/dluss/imger/releases/download/v1.2.0/IMGer.1.2.0.exe) | Windows 10 and 11, x64, no install |
+| macOS Apple silicon | [IMGer-1.2.0-arm64.dmg](https://github.com/dluss/imger/releases/download/v1.2.0/IMGer-1.2.0-arm64.dmg) | M1, M2, M3, M4, and newer Apple chips |
+| macOS Intel | [IMGer-1.2.0-x64.dmg](https://github.com/dluss/imger/releases/download/v1.2.0/IMGer-1.2.0-x64.dmg) | Intel Macs |
+<!-- downloads:end -->
+
+Release notes and older versions are on [GitHub Releases](https://github.com/dluss/imger/releases).
 
 ### Opening an unsigned Mac build
 
@@ -115,7 +119,7 @@ The macOS commands must run on macOS. Signed CI configuration is documented in [
 
 ## Releasing and versioning
 
-`package.json` is the version source for the application and artifact filenames. The Git tag must match it exactly.
+`package.json` is the version source for the application and artifact filenames. The Git tag must match it exactly. `npm version` also rewrites the download links above to the new version, and CI refuses a release whose README links don't match.
 
 ```bash
 npm version 1.2.0 --no-git-tag-version
