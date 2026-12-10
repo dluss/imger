@@ -14,9 +14,9 @@
 
 <!-- download-buttons:start -->
 <p align="center">
-  <a href="https://github.com/dluss/imger/releases/download/v1.2.0/IMGer-Setup-1.2.0.exe"><img src="docs/buttons/windows.svg" height="60" alt="Download for Windows" /></a>
-  <a href="https://github.com/dluss/imger/releases/download/v1.2.0/IMGer-1.2.0-arm64.dmg"><img src="docs/buttons/macos-apple-silicon.svg" height="60" alt="Download for Mac with Apple silicon" /></a>
-  <a href="https://github.com/dluss/imger/releases/download/v1.2.0/IMGer-1.2.0-x64.dmg"><img src="docs/buttons/macos-intel.svg" height="60" alt="Download for Mac with Intel processor" /></a>
+  <a href="https://github.com/dluss/imger/releases/download/v1.2.1/IMGer-Setup-1.2.1.exe"><img src="docs/buttons/windows.svg" height="60" alt="Download for Windows" /></a>
+  <a href="https://github.com/dluss/imger/releases/download/v1.2.1/IMGer-1.2.1-arm64.dmg"><img src="docs/buttons/macos-apple-silicon.svg" height="60" alt="Download for Mac with Apple silicon" /></a>
+  <a href="https://github.com/dluss/imger/releases/download/v1.2.1/IMGer-1.2.1-x64.dmg"><img src="docs/buttons/macos-intel.svg" height="60" alt="Download for Mac with Intel processor" /></a>
 </p>
 <!-- download-buttons:end -->
 
@@ -79,10 +79,10 @@ Midnight, Mineral Light, Graphite, Pearl Sage, Atelier Hikari, Atelier Yoru and 
 <!-- downloads:start -->
 | Platform | Download | Hardware |
 | --- | --- | --- |
-| Windows installer | [IMGer-Setup-1.2.0.exe](https://github.com/dluss/imger/releases/download/v1.2.0/IMGer-Setup-1.2.0.exe) | Windows 10 and 11, x64 |
-| Windows portable | [IMGer.1.2.0.exe](https://github.com/dluss/imger/releases/download/v1.2.0/IMGer.1.2.0.exe) | Windows 10 and 11, x64, no install |
-| macOS Apple silicon | [IMGer-1.2.0-arm64.dmg](https://github.com/dluss/imger/releases/download/v1.2.0/IMGer-1.2.0-arm64.dmg) | M1, M2, M3, M4, and newer Apple chips |
-| macOS Intel | [IMGer-1.2.0-x64.dmg](https://github.com/dluss/imger/releases/download/v1.2.0/IMGer-1.2.0-x64.dmg) | Intel Macs |
+| Windows installer | [IMGer-Setup-1.2.1.exe](https://github.com/dluss/imger/releases/download/v1.2.1/IMGer-Setup-1.2.1.exe) | Windows 10 and 11, x64 |
+| Windows portable | [IMGer.1.2.1.exe](https://github.com/dluss/imger/releases/download/v1.2.1/IMGer.1.2.1.exe) | Windows 10 and 11, x64, no install |
+| macOS Apple silicon | [IMGer-1.2.1-arm64.dmg](https://github.com/dluss/imger/releases/download/v1.2.1/IMGer-1.2.1-arm64.dmg) | M1, M2, M3, M4, and newer Apple chips |
+| macOS Intel | [IMGer-1.2.1-x64.dmg](https://github.com/dluss/imger/releases/download/v1.2.1/IMGer-1.2.1-x64.dmg) | Intel Macs |
 <!-- downloads:end -->
 
 Release notes and older versions are on [GitHub Releases](https://github.com/dluss/imger/releases).
