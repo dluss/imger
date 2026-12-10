@@ -3,6 +3,11 @@ import os from 'node:os'
 import path from 'node:path'
 import { spawnSync } from 'node:child_process'
 
+// Runs the packaged app's bundled runtime (Electron as Node) through every
+// native component the app depends on. Each stage runs in its own process so
+// a hard crash (a signal, not an exception) names the component that caused
+// it, and every stage runs even after an earlier one fails.
+
 function findFiles(directory, name, results = []) {
   if (!fs.existsSync(directory)) return results
   for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
@@ -24,86 +29,150 @@ const executable = process.platform === 'darwin'
 if (!fs.existsSync(executable)) throw new Error(`Packaged executable not found: ${executable}`)
 
 const temporaryDirectory = fs.mkdtempSync(path.join(os.tmpdir(), 'imger-packaged-smoke-'))
-const clipPath = path.join(temporaryDirectory, 'clip.mp4')
-const framePath = path.join(temporaryDirectory, 'frame.jpg')
-const heicSamplePath = process.env.IMGER_HEIC_SMOKE ?? ''
-const script = `
+const paths = {
+  clip: path.join(temporaryDirectory, 'clip.mp4'),
+  frame: path.join(temporaryDirectory, 'frame.jpg'),
+  ffmpeg: path.join(resourcesDir, 'ffmpeg', process.platform === 'win32' ? 'ffmpeg.exe' : 'ffmpeg'),
+  sharp: path.join(asarPath, 'node_modules', 'sharp'),
+  ort: path.join(asarPath, 'node_modules', 'onnxruntime-node'),
+  heicDecoder: path.join(asarPath, 'node_modules', 'heic-decode'),
+  model: path.join(resourcesDir, 'models', 'birefnet-lite-matting.onnx'),
+  heicSample: process.env.IMGER_HEIC_SMOKE ?? '',
+}
+
+// Shared by every stage. step() writes straight to fd 2 so progress survives a
+// native crash that would lose buffered stdio.
+const prelude = `
   const fs = require('fs');
-  const cp = require('child_process');
-  const { Worker } = require('worker_threads');
-  const path = require('path');
-  const sharp = require(${JSON.stringify(path.join(asarPath, 'node_modules', 'sharp'))});
-  const ort = require(${JSON.stringify(path.join(asarPath, 'node_modules', 'onnxruntime-node'))});
-  const backgroundModel = ${JSON.stringify(path.join(resourcesDir, 'models', 'birefnet-lite-matting.onnx'))};
-  const heicDecoderPath = ${JSON.stringify(path.join(asarPath, 'node_modules', 'heic-decode'))};
-  const decodeHeic = require(heicDecoderPath);
-  const ffmpeg = ${JSON.stringify(path.join(resourcesDir, 'ffmpeg', process.platform === 'win32' ? 'ffmpeg.exe' : 'ffmpeg'))};
-  if (!fs.existsSync(ffmpeg)) throw new Error('Physical FFmpeg missing: ' + ffmpeg);
-  const clip = ${JSON.stringify(clipPath)};
-  const frame = ${JSON.stringify(framePath)};
-  let result = cp.spawnSync(ffmpeg, ['-hide_banner','-loglevel','error','-f','lavfi','-i','color=c=blue:s=64x64:d=0.25','-c:v','libx264','-pix_fmt','yuv420p','-y',clip]);
-  if (result.status !== 0) throw new Error(String(result.stderr));
-  const probe = cp.spawnSync(ffmpeg, ['-hide_banner','-i',clip]);
-  const durationMatch = String(probe.stderr).match(/Duration:\\s*(\\d+):(\\d{2}):(\\d{2}(?:\\.\\d+)?)/i);
-  if (!durationMatch) throw new Error('FFmpeg could not inspect the packaged test clip duration.');
-  const duration = Number(durationMatch[1]) * 3600 + Number(durationMatch[2]) * 60 + Number(durationMatch[3]);
-  if (!(duration > 0)) throw new Error('Packaged duration probe returned an invalid value: ' + duration);
-  result = cp.spawnSync(ffmpeg, ['-hide_banner','-loglevel','error','-i',clip,'-frames:v','1','-y',frame]);
-  if (result.status !== 0 || !fs.existsSync(frame)) throw new Error(String(result.stderr));
-  const heicSample = ${JSON.stringify(heicSamplePath)};
-  const verifyHeic = heicSample ? new Promise((resolve, reject) => {
-    const worker = new Worker(
-      "const { parentPort, workerData } = require('worker_threads'); const decode = require(workerData.decoderPath); parentPort.once('message', async input => { try { const image = await decode({ buffer: Buffer.from(input) }); parentPort.postMessage({ width: image.width, height: image.height }); } catch (error) { parentPort.postMessage({ error: String(error) }); } });",
-      { eval: true, workerData: { decoderPath: heicDecoderPath } }
-    );
-    worker.once('message', value => {
-      worker.terminate();
-      if (value.error) reject(new Error(value.error));
-      else resolve(value.width + 'x' + value.height);
-    });
-    worker.once('error', reject);
-    worker.postMessage(fs.readFileSync(heicSample));
-  }) : Promise.resolve('ready');
-  const verifyBackground = sharp(frame).resize(1024, 1024, { fit: 'fill' }).removeAlpha().raw().toBuffer().then(async data => {
-    if (!fs.existsSync(backgroundModel)) throw new Error('Packaged BiRefNet model is missing.');
-    const plane = 1024 * 1024;
-    const input = new Float32Array(plane * 3);
-    const mean = [0.485, 0.456, 0.406];
-    const std = [0.229, 0.224, 0.225];
-    for (let pixel = 0; pixel < plane; pixel++) {
-      input[pixel] = (data[pixel * 3] / 255 - mean[0]) / std[0];
-      input[plane + pixel] = (data[pixel * 3 + 1] / 255 - mean[1]) / std[1];
-      input[plane * 2 + pixel] = (data[pixel * 3 + 2] / 255 - mean[2]) / std[2];
-    }
-    const session = await ort.InferenceSession.create(backgroundModel, { executionProviders: ['cpu'] });
-    const output = await session.run({ input_image: new ort.Tensor('float32', input, [1, 3, 1024, 1024]) });
+  const P = ${JSON.stringify(paths)};
+  const step = (message) => fs.writeSync(2, '  - ' + message + '\\n');
+  const SIZE = 1024, PLANE = SIZE * SIZE;
+  function syntheticInput() {
+    const input = new Float32Array(PLANE * 3);
+    for (let i = 0; i < input.length; i++) input[i] = ((i * 2654435761) % 1000) / 500 - 1;
+    return input;
+  }
+  async function runModel(ort, options) {
+    step('creating inference session');
+    const session = await ort.InferenceSession.create(P.model, options);
+    step('running inference');
+    const output = await session.run({ input_image: new ort.Tensor('float32', syntheticInput(), [1, 3, SIZE, SIZE]) });
     const matte = output.output_image || Object.values(output)[0];
-    if (!matte || matte.data.length !== plane) throw new Error('Packaged BiRefNet model returned an invalid matte.');
+    if (!matte || matte.data.length !== PLANE) throw new Error('model returned an invalid matte');
+    step('inference ok');
     return matte.data.length;
-  });
-  Promise.all([verifyHeic, verifyBackground]).then(([heic, background]) => {
-    console.log('node=' + process.versions.node + ' ffmpeg=' + ffmpeg + ' duration=' + duration + ' frame=' + fs.statSync(frame).size + ' heic=' + heic + ' background=' + background);
-  }).catch(error => {
-    console.error(error);
-    process.exitCode = 1;
-  });
+  }
+  function finish(promise) {
+    Promise.resolve(promise).then(
+      (value) => { if (value !== undefined) console.log(String(value)); },
+      (error) => { console.error(error && error.stack || String(error)); process.exitCode = 1; }
+    );
+  }
 `
 
+// The app's real configuration: inference runs in a worker thread with full
+// graph optimisation (see background.processor.ts).
+const appSessionOptions = "{ executionProviders: ['cpu'], graphOptimizationLevel: 'all' }"
+
+const stages = [
+  ['ffmpeg', `
+    const cp = require('child_process');
+    if (!fs.existsSync(P.ffmpeg)) throw new Error('Physical FFmpeg missing: ' + P.ffmpeg);
+    step('encoding a test clip');
+    let result = cp.spawnSync(P.ffmpeg, ['-hide_banner','-loglevel','error','-f','lavfi','-i','color=c=blue:s=64x64:d=0.25','-c:v','libx264','-pix_fmt','yuv420p','-y',P.clip]);
+    if (result.status !== 0) throw new Error(String(result.stderr));
+    const probe = cp.spawnSync(P.ffmpeg, ['-hide_banner','-i',P.clip]);
+    const match = String(probe.stderr).match(/Duration:\\s*(\\d+):(\\d{2}):(\\d{2}(?:\\.\\d+)?)/i);
+    if (!match) throw new Error('FFmpeg could not inspect the test clip duration.');
+    const duration = Number(match[1]) * 3600 + Number(match[2]) * 60 + Number(match[3]);
+    if (!(duration > 0)) throw new Error('invalid duration ' + duration);
+    step('extracting a frame');
+    result = cp.spawnSync(P.ffmpeg, ['-hide_banner','-loglevel','error','-i',P.clip,'-frames:v','1','-y',P.frame]);
+    if (result.status !== 0 || !fs.existsSync(P.frame)) throw new Error(String(result.stderr));
+    console.log('duration=' + duration + ' frame=' + fs.statSync(P.frame).size);
+  `],
+  ['sharp', `
+    step('loading sharp');
+    const sharp = require(P.sharp);
+    step('resizing the frame');
+    finish(sharp(P.frame).resize(SIZE, SIZE, { fit: 'fill' }).removeAlpha().raw().toBuffer().then((data) => 'bytes=' + data.length));
+  `],
+  ['heic', `
+    step('loading heic-decode');
+    const decoderPath = P.heicDecoder;
+    require(decoderPath);
+    if (!P.heicSample) { console.log('ready'); } else {
+      const { Worker } = require('worker_threads');
+      finish(new Promise((resolve, reject) => {
+        const worker = new Worker(
+          "const { parentPort, workerData } = require('worker_threads'); const decode = require(workerData.decoderPath); parentPort.once('message', async input => { try { const image = await decode({ buffer: Buffer.from(input) }); parentPort.postMessage({ width: image.width, height: image.height }); } catch (error) { parentPort.postMessage({ error: String(error) }); } });",
+          { eval: true, workerData: { decoderPath } }
+        );
+        worker.once('message', (value) => { worker.terminate(); value.error ? reject(new Error(value.error)) : resolve(value.width + 'x' + value.height); });
+        worker.once('error', reject);
+        worker.postMessage(fs.readFileSync(P.heicSample));
+      }));
+    }
+  `],
+  ['onnxruntime load', `
+    step('loading onnxruntime-node');
+    const ort = require(P.ort);
+    console.log('backends ok, Tensor=' + typeof ort.Tensor);
+  `],
+  ['model, main thread, basic options', `
+    if (!fs.existsSync(P.model)) throw new Error('Packaged BiRefNet model is missing.');
+    finish(runModel(require(P.ort), { executionProviders: ['cpu'] }));
+  `],
+  ['model, main thread, app options', `
+    finish(runModel(require(P.ort), ${appSessionOptions}));
+  `],
+  ['model, worker thread, app options (as the app runs it)', `
+    const { Worker } = require('worker_threads');
+    step('starting worker');
+    finish(new Promise((resolve, reject) => {
+      const worker = new Worker(${JSON.stringify(prelude)} + "const { parentPort } = require('worker_threads'); runModel(require(P.ort), ${appSessionOptions}).then(n => parentPort.postMessage({ n }), e => parentPort.postMessage({ error: String(e && e.stack || e) }));", { eval: true });
+      worker.once('message', (value) => { worker.terminate(); value.error ? reject(new Error(value.error)) : resolve('matte=' + value.n); });
+      worker.once('error', reject);
+    }));
+  `],
+  ['sharp + model in one process', `
+    step('loading sharp');
+    const sharp = require(P.sharp);
+    finish(sharp(P.frame).resize(64, 64).raw().toBuffer().then(() => runModel(require(P.ort), ${appSessionOptions})));
+  `],
+]
+
+function describe(result) {
+  if (result.error) return result.error.message
+  if (result.signal) return `killed by ${result.signal}`
+  return `exited ${result.status}`
+}
+
+const results = []
 try {
-  const result = spawnSync(executable, ['-e', script], {
-    env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' },
-    encoding: 'utf8',
-    timeout: 120_000,
-  })
-  if (result.status !== 0) {
-    const reason = result.error
-      ? result.error.message
-      : result.signal
-        ? `killed by ${result.signal}`
-        : `exited ${result.status}`
-    throw new Error([`Smoke process ${reason}`, result.stderr, result.stdout].filter(Boolean).join('\n'))
+  for (const [name, body] of stages) {
+    process.stdout.write(`\n[${name}]\n`)
+    const result = spawnSync(executable, ['-e', prelude + body], {
+      env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' },
+      encoding: 'utf8',
+      timeout: 180_000,
+    })
+    if (result.stderr) process.stdout.write(result.stderr)
+    const ok = result.status === 0
+    if (result.stdout.trim()) process.stdout.write(`  ${result.stdout.trim()}\n`)
+    process.stdout.write(ok ? '  PASS\n' : `  FAIL: ${describe(result)}\n`)
+    results.push({ name, ok, reason: ok ? '' : describe(result) })
   }
-  process.stdout.write(result.stdout)
 } finally {
   fs.rmSync(temporaryDirectory, { recursive: true, force: true })
+}
+
+process.stdout.write(`\nnode runtime: ${executable} (${process.platform}-${process.arch})\n`)
+for (const { name, ok, reason } of results) {
+  process.stdout.write(`${ok ? 'PASS' : 'FAIL'}  ${name}${reason ? ` (${reason})` : ''}\n`)
+}
+const failed = results.filter((result) => !result.ok)
+if (failed.length) {
+  console.error(`\n${failed.length} packaged smoke stage(s) failed.`)
+  process.exit(1)
 }

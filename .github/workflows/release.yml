@@ -156,6 +156,10 @@ jobs:
       - name: Smoke-test packaged media runtime
         run: npm run smoke:packaged
 
+      - name: Print macOS crash reports
+        if: failure() && runner.os == 'macOS'
+        run: python3 scripts/print-mac-crash-reports.py
+
       - name: Upload artifacts to Actions run
         uses: actions/upload-artifact@v6
         with:
