@@ -65,6 +65,11 @@ jobs:
           # Lets fetch-model.mjs download the model release asset while the repo is private.
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
+      # Electron 43 downloads its binary lazily on first require. Without this,
+      # parallel test workers race to extract it into the same folder and fail.
+      - name: Install the Electron binary
+        run: npx install-electron --no
+
       - name: Verify the background removal model is present
         shell: bash
         run: |
