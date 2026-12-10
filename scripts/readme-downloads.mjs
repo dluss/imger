@@ -38,7 +38,11 @@ const blocks = {
   ].join('\n'),
 }
 
-const readme = fs.readFileSync(readmeUrl, 'utf8')
+// Work on LF text: a Windows checkout has CRLF line endings, which would
+// otherwise never match the generated blocks.
+const raw = fs.readFileSync(readmeUrl, 'utf8')
+const eol = raw.includes('\r\n') ? '\r\n' : '\n'
+const readme = raw.replace(/\r\n/g, '\n')
 let updated = readme
 for (const [name, body] of Object.entries(blocks)) {
   const start = `<!-- ${name}:start -->`
@@ -59,6 +63,6 @@ if (process.argv.includes('--check')) {
   }
   console.log(`README download links verified for v${version}.`)
 } else if (updated !== readme) {
-  fs.writeFileSync(readmeUrl, updated)
+  fs.writeFileSync(readmeUrl, updated.replace(/\n/g, eol))
   console.log(`README download links updated to v${version}.`)
 }

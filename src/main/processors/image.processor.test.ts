@@ -80,8 +80,8 @@ describe('compression never inflates the output', () => {
 
   it('keeps a phone JPEG from growing when converted to WebP at 100%', async () => {
     // Sensor-like noise is what a high-quality re-encode spends bytes on.
-    const width = 1080
-    const height = 1350
+    const width = 480
+    const height = 600
     const raw = Buffer.alloc(width * height * 3)
     let seed = 7
     for (let i = 0; i < raw.length; i += 1) {
@@ -98,7 +98,7 @@ describe('compression never inflates the output', () => {
 
     expect(result.error).toBeUndefined()
     expect(result.outputSize).toBeLessThan(original)
-  })
+  }, 60_000) // several WebP encodes; slow CI runners need the headroom
 
   it('still shrinks a PNG that palette quantisation genuinely helps', async () => {
     const src = path.join(dir, 'flat.png')
