@@ -142,36 +142,82 @@ const stages = [
   `],
 ]
 
+// Diagnostic variants: reported, never fail the run. They isolate which part
+// of onnxruntime's CPU execution a platform-specific crash comes from.
+const diagnosticStages = [
+  ['variant: single thread', `
+    finish(runModel(require(P.ort), { executionProviders: ['cpu'], intraOpNumThreads: 1, interOpNumThreads: 1, executionMode: 'sequential' }));
+  `],
+  ['variant: no memory arena', `
+    finish(runModel(require(P.ort), { executionProviders: ['cpu'], enableCpuMemArena: false, enableMemPattern: false }));
+  `],
+  ['variant: no graph optimisation', `
+    finish(runModel(require(P.ort), { executionProviders: ['cpu'], graphOptimizationLevel: 'disabled' }));
+  `],
+]
+
 function describe(result) {
   if (result.error) return result.error.message
   if (result.signal) return `killed by ${result.signal}`
   return `exited ${result.status}`
 }
 
+const runAsNode = { ...process.env, ELECTRON_RUN_AS_NODE: '1' }
+let stageIndex = 0
+function writeStage(body) {
+  const file = path.join(temporaryDirectory, `stage-${stageIndex++}.js`)
+  fs.writeFileSync(file, prelude + body)
+  return file
+}
+
+// On macOS, rerun the first stage that died from a signal under lldb, which
+// prints the crashing thread's stack even when no crash report is written.
+function printNativeBacktrace(name, file) {
+  const lldb = spawnSync('xcrun', ['--find', 'lldb'], { encoding: 'utf8' })
+  if (lldb.status !== 0) return void process.stdout.write('  (lldb not available)\n')
+  process.stdout.write(`\n[backtrace of "${name}" under lldb]\n`)
+  const result = spawnSync(lldb.stdout.trim(), [
+    '--batch',
+    '-o', 'process handle SIGPIPE SIGUSR1 SIGUSR2 -n false -p true -s false',
+    '-o', 'run',
+    '-k', 'thread backtrace -c 60',
+    '-k', 'register read pc lr',
+    '-k', 'kill',
+    '--', executable, file,
+  ], { env: runAsNode, encoding: 'utf8', timeout: 300_000 })
+  process.stdout.write(`${result.stdout}${result.stderr}`)
+}
+
 const results = []
+let backtraced = false
 try {
-  for (const [name, body] of stages) {
+  for (const [name, body, diagnostic] of [
+    ...stages,
+    ...diagnosticStages.map(([name, body]) => [name, body, true]),
+  ]) {
     process.stdout.write(`\n[${name}]\n`)
-    const result = spawnSync(executable, ['-e', prelude + body], {
-      env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' },
-      encoding: 'utf8',
-      timeout: 180_000,
-    })
+    const file = writeStage(body)
+    const result = spawnSync(executable, [file], { env: runAsNode, encoding: 'utf8', timeout: 180_000 })
     if (result.stderr) process.stdout.write(result.stderr)
     const ok = result.status === 0
     if (result.stdout.trim()) process.stdout.write(`  ${result.stdout.trim()}\n`)
     process.stdout.write(ok ? '  PASS\n' : `  FAIL: ${describe(result)}\n`)
-    results.push({ name, ok, reason: ok ? '' : describe(result) })
+    results.push({ name, ok, diagnostic, reason: ok ? '' : describe(result) })
+    if (!ok && result.signal && !backtraced && process.platform === 'darwin') {
+      backtraced = true
+      printNativeBacktrace(name, file)
+    }
   }
 } finally {
   fs.rmSync(temporaryDirectory, { recursive: true, force: true })
 }
 
 process.stdout.write(`\nnode runtime: ${executable} (${process.platform}-${process.arch})\n`)
-for (const { name, ok, reason } of results) {
-  process.stdout.write(`${ok ? 'PASS' : 'FAIL'}  ${name}${reason ? ` (${reason})` : ''}\n`)
+for (const { name, ok, diagnostic, reason } of results) {
+  const label = ok ? 'PASS' : diagnostic ? 'info' : 'FAIL'
+  process.stdout.write(`${label}  ${name}${reason ? ` (${reason})` : ''}\n`)
 }
-const failed = results.filter((result) => !result.ok)
+const failed = results.filter((result) => !result.ok && !result.diagnostic)
 if (failed.length) {
   console.error(`\n${failed.length} packaged smoke stage(s) failed.`)
   process.exit(1)

@@ -248,7 +248,7 @@ describe('background matte refinement', () => {
     } finally {
       await fs.rm(dir, { recursive: true, force: true })
     }
-  }, 60_000)
+  }, 300_000) // real CPU inference; GitHub's Intel macOS runners need over a minute
 
   it('maps a non-square subject back to its true position', async () => {
     // Registration is a pure geometry property: a letterboxed mask must map
