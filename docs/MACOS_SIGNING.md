@@ -5,7 +5,7 @@ IMGer supports two macOS distribution modes:
 1. **Developer ID signed and notarized** when all Apple credentials are available.
 2. **Unsigned community build** when credentials are unavailable.
 
-The unsigned mode explicitly disables Hardened Runtime. electron-builder warns that combining no signature with Hardened Runtime can prevent an Electron app from launching.
+The unsigned mode ad-hoc signs the app (`identity: "-"`) and disables Hardened Runtime. Apple silicon refuses to run code with no signature at all, and ad-hoc signing with Hardened Runtime would make library validation reject the pre-signed Electron framework. Ad-hoc signing is not a Developer ID signature, so Gatekeeper still requires Open Anyway.
 
 ## User installation
 

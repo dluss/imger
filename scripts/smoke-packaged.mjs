@@ -95,7 +95,14 @@ try {
     encoding: 'utf8',
     timeout: 120_000,
   })
-  if (result.status !== 0) throw new Error(result.stderr || result.stdout || `Smoke process exited ${result.status}`)
+  if (result.status !== 0) {
+    const reason = result.error
+      ? result.error.message
+      : result.signal
+        ? `killed by ${result.signal}`
+        : `exited ${result.status}`
+    throw new Error([`Smoke process ${reason}`, result.stderr, result.stdout].filter(Boolean).join('\n'))
+  }
   process.stdout.write(result.stdout)
 } finally {
   fs.rmSync(temporaryDirectory, { recursive: true, force: true })
