@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="232" height="60" viewBox="0 0 232 60" role="img" aria-label="Download for Windows Windows 10 / 11 · x64">
+  <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22232b"/><stop offset="1" stop-color="#121318"/></linearGradient></defs>
+  <rect x="0.5" y="0.5" width="231" height="59" rx="14" fill="url(#g)" stroke="#3a3c48"/>
+  <g transform="translate(20 18)" fill="#EAEBF5"><rect width="11" height="11" rx="1.5"/><rect x="13" width="11" height="11" rx="1.5"/><rect y="13" width="11" height="11" rx="1.5"/><rect x="13" y="13" width="11" height="11" rx="1.5"/></g>
+  <text x="58" y="27" font-family="Segoe UI, -apple-system, Helvetica, Arial, sans-serif" font-size="15" font-weight="600" fill="#EAEBF5">Download for Windows</text>
+  <text x="58" y="45" font-family="Segoe UI, -apple-system, Helvetica, Arial, sans-serif" font-size="12" fill="#9a9db8">Windows 10 / 11 · x64</text>
+</svg>

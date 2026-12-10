@@ -1,66 +1,77 @@
 <div align="center">
-  <img src="resources/icon-source.png" width="96" alt="IMGer icon" />
+  <img src="resources/icon-source.png" width="104" alt="IMGer" />
   <h1>IMGer</h1>
-  <p><strong>Your images, engineered.</strong></p>
-  <p>A local desktop studio for image processing, frame extraction, metadata, renaming, and authorized media downloads.</p>
+  <h3>Your images, engineered.</h3>
+  <p>Remove backgrounds, compress, convert, resize and pull frames from video.<br />One calm desktop app that keeps every file on your computer.</p>
+
+  <p>
+    <a href="https://github.com/dluss/imger/releases/latest"><img src="https://img.shields.io/github/v/release/dluss/imger?style=flat-square&label=latest&color=5B6DF5" alt="Latest release" /></a>
+    <img src="https://img.shields.io/badge/Windows%20%C2%B7%20macOS-desktop-2b2d38?style=flat-square" alt="Windows and macOS" />
+    <img src="https://img.shields.io/badge/processing-100%25%20local-4CAF7D?style=flat-square" alt="100% local processing" />
+    <img src="https://img.shields.io/badge/price-free-2b2d38?style=flat-square" alt="Free" />
+  </p>
 </div>
 
+<!-- download-buttons:start -->
 <p align="center">
-  <a href="https://github.com/dluss/imger/releases/latest"><strong>Download the latest release</strong></a>
-  &nbsp;|&nbsp;
-  <a href="#development">Development</a>
-  &nbsp;|&nbsp;
-  <a href="#privacy-and-security">Privacy and security</a>
+  <a href="https://github.com/dluss/imger/releases/download/v1.2.0/IMGer-Setup-1.2.0.exe"><img src="docs/buttons/windows.svg" height="60" alt="Download for Windows" /></a>
+  <a href="https://github.com/dluss/imger/releases/download/v1.2.0/IMGer-1.2.0-arm64.dmg"><img src="docs/buttons/macos-apple-silicon.svg" height="60" alt="Download for Mac with Apple silicon" /></a>
+  <a href="https://github.com/dluss/imger/releases/download/v1.2.0/IMGer-1.2.0-x64.dmg"><img src="docs/buttons/macos-intel.svg" height="60" alt="Download for Mac with Intel processor" /></a>
+</p>
+<!-- download-buttons:end -->
+
+<p align="center">
+  <img src="docs/screenshots/hero.webp" alt="IMGer home screen" width="960" />
 </p>
 
-![IMGer Midnight hero](src/renderer/public/hero-media-sculpture.webp)
+<table>
+  <tr>
+    <td width="25%" valign="top"><h4>🔒 Private by design</h4>Your images never leave your machine. No uploads, no accounts, no watermarks.</td>
+    <td width="25%" valign="top"><h4>🧠 AI that runs offline</h4>Background removal uses a local AI model. It works without an internet connection.</td>
+    <td width="25%" valign="top"><h4>⚡ Built for batches</h4>Drop in one photo or a whole folder. Every tool processes the full queue in one go.</td>
+    <td width="25%" valign="top"><h4>🎨 Made to enjoy</h4>Seven hand-tuned themes, each restyling the whole interface and its artwork.</td>
+  </tr>
+</table>
 
-## Why IMGer exists
+## Remove backgrounds in seconds
 
-Everyday media work often falls into an awkward gap. A task is too small for a heavyweight editor, but too private or repetitive for a random upload website. IMGer brings those jobs into one calm desktop workflow with explicit output folders and local processing wherever the job allows it.
+Hair, fur, glass and soft shadows are the hard part of any cutout. IMGer runs the BiRefNet matting model on your own computer, so you get clean, transparent PNGs without sending a single photo to a website.
 
-## What IMGer does
+- **Three edge styles:** *Fine detail* for hair and translucent edges, *Balanced* for everyday photos, *Clean cut* for products and graphics.
+- **Natural shadows:** keep a subject's floor shadow, or remove it completely.
+- **Fast or Best:** trade a little quality for speed when you're working through hundreds of images.
 
-- Compress, resize, convert, and batch-process images.
-- Remove image backgrounds locally with precision hair, fur, soft-edge, and natural-shadow handling.
-- Read HEIC and HEIF images and convert them to JPG, PNG, WebP, AVIF, GIF, or TIFF.
-- Extract frames from video with a visual timeline, live preview, and exact timecode entry.
-- Edit image metadata and create collision-safe batch names.
-- Download individual videos from supported public sites using the maintained `yt-dlp` runtime.
-- Opt in to Chrome, Edge, or Firefox cookies for media you are authorized to access.
-- Remember themes, tool settings, and the output-folder behavior you choose.
+<p align="center"><img src="docs/screenshots/remove-background.webp" alt="Background removal with three finished cutouts" width="880" /></p>
 
-Image and frame processing runs locally. Download support is intended only for media you own or have permission to save.
+## Shrink files, not quality
 
-Background removal runs locally with the MIT-licensed BiRefNet Lite Matting model and ONNX Runtime. See `THIRD_PARTY_NOTICES.md` for attribution and shipped dependency licences.
+Compress a whole folder at once and see exactly what you saved on every file. Convert between JPG, PNG, WebP, AVIF, GIF and TIFF, including iPhone HEIC photos. When you keep the format, compression never leaves a file bigger than it started.
 
-The model weights (~224 MB) are too large for git, so they are published as a
-release asset and downloaded on install. Installed users need no extra setup --
-release builds bundle the model. From source, `npm ci` fetches it automatically;
-`npm run fetch:model` retries if that download failed.
+<p align="center"><img src="docs/screenshots/compress.webp" alt="Batch compression showing the space saved on each image" width="880" /></p>
 
-- ONNX export: https://github.com/dluss/imger/releases/tag/model-v1
-- Upstream weights: https://huggingface.co/ZhengPeng7/BiRefNet_lite-matting
-- Pinned upstream revision: `99c33412e3f58e1f33187abdc8c435c645243690`
-- Expected SHA-256: `234f71260aacf1dd17922a0fcafbfd64c742e627150845bf90bb561e5cf2ec9b`
+## The exact frame, every time
 
-The download is checksum-verified, and the app verifies it again on load and
-refuses to run a mismatched file. Set `IMGER_SKIP_MODEL_DOWNLOAD=1` to skip the
-fetch; every feature except background removal works without the model.
+Scrub through a video with a live preview, or type an exact timecode, and export that frame as a lossless PNG or a JPEG.
 
-## Themes
+<p align="center"><img src="docs/screenshots/extract-frame.webp" alt="Frame extraction with live preview and timecode" width="880" /></p>
 
-IMGer includes Midnight, Mineral Light, Graphite, Pearl Sage, Atelier Hikari, Atelier Yoru, and Aura. A theme changes the complete interface and its hero artwork, including controls, icons, elevation, and contrast.
+## And the rest of your image chores
 
-| Atelier Hikari | Atelier Yoru |
+| | |
 | --- | --- |
-| ![Atelier Hikari anime artwork](src/renderer/public/themes/atelier-light.webp) | ![Atelier Yoru anime artwork](src/renderer/public/themes/atelier-dark.webp) |
+| **Resize** | Fit, fill, crop or extend the canvas, with smart cropping that keeps faces and subjects in frame. |
+| **Presets** | One-click sizes for Instagram, TikTok, YouTube, X (Twitter), Facebook, 4K, web banners and A4/A5 print. |
+| **Rename** | Batch-rename with case rules and cleanup (camera prefixes, `(1)` and `- Copy` marks, stray spaces), with no name collisions. |
+| **Metadata** | Edit description, artist, copyright, keywords, date taken, camera and GPS location, or strip metadata entirely. |
+| **Download** | Save videos you own or are allowed to keep from supported sites, at the quality you pick or as audio only. |
 
-![Aura iridescent glass artwork](src/renderer/public/themes/aura.webp)
+## Make it yours
 
-## Downloads
+Midnight, Mineral Light, Graphite, Pearl Sage, Atelier Hikari, Atelier Yoru and Aura. Each theme changes the whole interface, not just an accent colour.
 
-Download the latest version for your machine:
+<p align="center"><img src="docs/screenshots/themes.webp" alt="Atelier Hikari, Aura, Atelier Yoru and Mineral Light themes" width="960" /></p>
+
+## Download
 
 <!-- downloads:start -->
 | Platform | Download | Hardware |
@@ -73,31 +84,38 @@ Download the latest version for your machine:
 
 Release notes and older versions are on [GitHub Releases](https://github.com/dluss/imger/releases).
 
-The builds are not code-signed yet, so the first launch asks for one confirmation. On Windows, choose **More info**, then **Run anyway**; on macOS, see below.
+**First launch.** The builds are not code-signed yet, so your system asks you to confirm once. On **Windows**, choose **More info**, then **Run anyway**. On **macOS**, move IMGer to Applications and open it once. Then go to **System Settings → Privacy & Security**, scroll down and choose **Open Anyway**.
 
 Every release is built by GitHub Actions from this repository's source and ships with SHA-256 checksums; the release notes explain how to verify a download.
 
-### Opening an unsigned Mac build
+## Privacy
 
-The release workflow signs and notarizes Mac builds when Apple credentials are configured. It otherwise produces an explicit unsigned fallback with Hardened Runtime disabled so the app remains launchable.
+- Images, videos and frames are processed on your computer. Nothing is uploaded.
+- Settings are stored only on your device. File queues, URLs and download history are cleared when you quit.
+- Browser sign-in for downloads is off by default. When you turn it on, IMGer remembers only which browser you picked and never copies or logs its cookies.
+- IMGer writes only to the output folder you choose.
 
-For an unsigned build, move IMGer to Applications and try to open it once. Then open **System Settings > Privacy & Security**, scroll to Security, and choose **Open Anyway**. Only approve builds downloaded from this repository. Do not disable Gatekeeper globally. See [macOS distribution](docs/MACOS_SIGNING.md) for release details.
+Found a security issue? Please report it privately as described in [SECURITY.md](SECURITY.md).
 
-## Development
+## Support IMGer
 
-Requirements:
+Star the repository, report bugs in [Issues](https://github.com/dluss/imger/issues), and share IMGer with someone who works with images. See [SUPPORT.md](SUPPORT.md).
 
-- Node.js 22.12 or newer
-- npm
+---
+
+<details>
+<summary><strong>Build from source</strong></summary>
+
+<br />
+
+Requirements: Node.js 22.12 or newer, and npm.
 
 ```bash
 npm ci
 npm run dev
 ```
 
-`npm ci` downloads the BiRefNet model (~224 MB) once; later installs reuse it.
-
-Quality checks:
+`npm ci` downloads the background removal model (~224 MB) once; later installs reuse it. Quality checks:
 
 ```bash
 npm run check
@@ -110,60 +128,73 @@ Local packages:
 npm run dist:win
 npm run dist:mac:arm64
 npm run dist:mac:x64
-```
-
-Unsigned local Mac packages are also available when Developer ID credentials are not installed:
-
-```bash
-npm run dist:mac:arm64:unsigned
+npm run dist:mac:arm64:unsigned   # without Developer ID credentials
 npm run dist:mac:x64:unsigned
 ```
 
 The macOS commands must run on macOS. Signed CI configuration is documented in [macOS distribution](docs/MACOS_SIGNING.md).
 
-## Releasing and versioning
+</details>
 
-`package.json` is the version source for the application and artifact filenames. The Git tag must match it exactly. `npm version` also rewrites the download links above to the new version, and CI refuses a release whose README links don't match.
+<details>
+<summary><strong>Background removal model</strong></summary>
+
+<br />
+
+Background removal runs locally with the MIT-licensed [BiRefNet Lite Matting](https://huggingface.co/ZhengPeng7/BiRefNet_lite-matting) model and ONNX Runtime. The weights are too large for git, so they are published as a [release asset](https://github.com/dluss/imger/releases/tag/model-v1) and downloaded on install. Release builds bundle the model, so installed users need no setup.
+
+- Pinned upstream revision: `99c33412e3f58e1f33187abdc8c435c645243690`
+- Expected SHA-256: `234f71260aacf1dd17922a0fcafbfd64c742e627150845bf90bb561e5cf2ec9b`
+
+The download is checksum-verified, and the app verifies the file again on load and refuses to run a mismatched model. `npm run fetch:model` retries a failed download. Set `IMGER_SKIP_MODEL_DOWNLOAD=1` to skip it; every feature except background removal works without the model.
+
+</details>
+
+<details>
+<summary><strong>Releasing and versioning</strong></summary>
+
+<br />
+
+`package.json` is the version source for the application and artifact filenames, and the Git tag must match it exactly. `npm version` also rewrites the README download links to the new version; CI refuses a release whose links don't match.
 
 ```bash
-npm version 1.2.0 --no-git-tag-version
+npm version 1.2.1 --no-git-tag-version
 npm run check
 git add .
-git commit -m "release: prepare v1.2.0"
-git tag v1.2.0
-git push origin main v1.2.0
+git commit -m "release: prepare v1.2.1"
+git tag v1.2.1
+git push origin main v1.2.1
 ```
 
-CI validates the tag, tests every target, smoke-tests the packaged media runtime, and creates a draft GitHub Release. A mismatched tag fails before packaging.
+CI validates the tag, tests every target, smoke-tests the packaged app, and creates a draft GitHub Release with checksums and build provenance attestations.
 
-## Privacy and security
+README screenshots are captured from the real app:
 
-- Stable preferences are stored locally in Electron renderer storage.
-- Active file queues, download history, URLs, custom filenames, and file contents are not restored between launches.
-- Browser-cookie support is explicit opt-in. IMGer stores only the selected browser name and never copies or logs cookie contents.
-- Output is written only to a destination selected by the user.
-- Vulnerabilities should be reported privately using the process in [SECURITY.md](SECURITY.md).
+```bash
+npm run build
+npx electron scripts/capture-screenshots.cjs <samples-dir> <raw-dir>
+node scripts/compose-screenshots.mjs <raw-dir>
+```
 
-## Project structure
+</details>
+
+<details>
+<summary><strong>Project structure</strong></summary>
+
+<br />
 
 ```text
 src/main       Electron lifecycle, IPC, media tools, processors
 src/preload    Context-isolated renderer bridge
 src/renderer   React interface and persistent preferences
 src/shared     Typed main, preload, and renderer contract
-scripts        Release and packaged-runtime checks
+scripts        Release, packaging, screenshot and runtime checks
 ```
 
-Bug reports and focused feature requests are welcome in [GitHub Issues](https://github.com/dluss/imger/issues). See [SUPPORT.md](SUPPORT.md) for ways to support the public project.
+</details>
 
 ## Licence
 
-IMGer is proprietary software. Copyright © 2026 Daniil ([@dluss](https://github.com/dluss)). All rights reserved.
-Use is governed by [LICENSE](LICENSE); redistribution, modification, and resale
-of IMGer itself are not permitted.
+IMGer is free to use and proprietary. Copyright © 2026 Daniil ([@dluss](https://github.com/dluss)). All rights reserved. Use is governed by [LICENSE](LICENSE); redistribution, modification and resale of IMGer itself are not permitted.
 
-Bundled third-party components keep their own licences, which take precedence
-over IMGer's terms for those components. In particular the bundled FFmpeg
-executable is GPL-3.0-or-later and is invoked as a separate process; a written
-offer for its corresponding source is included. See
-[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for the full list.
+Bundled third-party components keep their own licences, which take precedence over IMGer's terms for those components. In particular, the bundled FFmpeg executable is GPL-3.0-or-later and runs as a separate process; a written offer for its source is included. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for the full list.
