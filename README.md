@@ -73,6 +73,16 @@ Download the latest version for your machine:
 
 Release notes and older versions are on [GitHub Releases](https://github.com/dluss/imger/releases).
 
+### Verifying a download
+
+Release files are built by GitHub Actions from the tagged commit in this repository and are never uploaded by hand. You can check that yourself:
+
+- **Checksum.** Each release includes `SHA256SUMS.txt`. Compare it with your file's hash: `certutil -hashfile <file> SHA256` on Windows, `shasum -a 256 <file>` on macOS.
+- **Build provenance.** With the [GitHub CLI](https://cli.github.com/), `gh attestation verify <file> --repo dluss/imger` confirms the file was produced by this repository's release workflow. Available from v1.2.1.
+- **Malware scan.** Upload any file to [VirusTotal](https://www.virustotal.com/) to scan it with more than 70 antivirus engines.
+
+The builds are not code-signed yet, so the first launch needs one confirmation. On Windows, SmartScreen shows "Windows protected your PC": choose **More info**, then **Run anyway**. On macOS, see below.
+
 ### Opening an unsigned Mac build
 
 The release workflow signs and notarizes Mac builds when Apple credentials are configured. It otherwise produces an explicit unsigned fallback with Hardened Runtime disabled so the app remains launchable.
