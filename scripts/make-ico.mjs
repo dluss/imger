@@ -1,5 +1,5 @@
 /**
- * Builds every production icon from the approved transparent master.
+ * Builds every production icon from the transparent PNG master.
  * Run with: node scripts/make-ico.mjs
  */
 import sharp from 'sharp'
