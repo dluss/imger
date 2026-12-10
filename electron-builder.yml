@@ -57,6 +57,10 @@ mac:
   notarize: true
   entitlements: build/entitlements.mac.plist
   entitlementsInherit: build/entitlements.mac.plist
+  # The ONNX model is data, not code: the bundle seal covers it, so it must not
+  # be codesigned as an individual binary.
+  signIgnore:
+    - /Contents/Resources/models/
   extendInfo:
     - NSCameraUsageDescription: Application requests access to the device's camera.
     - NSMicrophoneUsageDescription: Application requests access to the device's microphone.
