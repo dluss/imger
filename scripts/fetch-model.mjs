@@ -18,6 +18,27 @@ const destination = path.join(modelsDirectory, manifest.artifact)
 // checksum in model.json pins, and is the only source for it.
 const sources = [manifest.download]
 
+// Release assets of a private repository are not served from the public
+// download URL. When a token is available (GITHUB_TOKEN in CI), resolve the
+// asset through the API instead. undici drops the Authorization header on the
+// cross-origin redirect to storage, so the token is never sent there.
+const token = process.env.GITHUB_TOKEN || process.env.GH_TOKEN
+
+async function resolveAuthenticatedSource() {
+  const match = /^https:\/\/github\.com\/([^/]+)\/([^/]+)\/releases\/download\/([^/]+)\/([^/]+)$/.exec(manifest.download)
+  if (!token || !match) return null
+  const [, owner, repo, tag, name] = match
+  const headers = { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json' }
+  const response = await fetch(`https://api.github.com/repos/${owner}/${repo}/releases/tags/${tag}`, { headers })
+  if (!response.ok) throw new Error(`release ${tag}: HTTP ${response.status} ${response.statusText}`)
+  const asset = (await response.json()).assets?.find((candidate) => candidate.name === name)
+  if (!asset) throw new Error(`release ${tag} has no asset named ${name}`)
+  return {
+    url: asset.url,
+    headers: { Authorization: `Bearer ${token}`, Accept: 'application/octet-stream' },
+  }
+}
+
 async function sha256(file) {
   const hash = createHash('sha256')
   for await (const chunk of fs.createReadStream(file)) hash.update(chunk)
@@ -29,8 +50,8 @@ async function verified(file) {
   return (await sha256(file)) === manifest.sha256
 }
 
-async function download(url, file) {
-  const response = await fetch(url, { redirect: 'follow' })
+async function download(url, file, headers = {}) {
+  const response = await fetch(url, { redirect: 'follow', headers })
   if (!response.ok || !response.body) throw new Error(`HTTP ${response.status} ${response.statusText}`)
   const total = Number(response.headers.get('content-length')) || 0
   let received = 0
@@ -62,10 +83,17 @@ fs.mkdirSync(path.dirname(destination), { recursive: true })
 const temporary = `${destination}.partial`
 const failures = []
 
-for (const url of sources) {
-  console.log(`Fetching ${manifest.name} (~224 MB) from ${new URL(url).host}...`)
+const attempts = sources.map((url) => async () => ({ url, headers: {} }))
+if (token) attempts.unshift(resolveAuthenticatedSource)
+
+for (const attempt of attempts) {
+  let url = manifest.download
   try {
-    await download(url, temporary)
+    const source = await attempt()
+    if (!source) continue
+    url = source.url
+    console.log(`Fetching ${manifest.name} (~224 MB) from ${new URL(url).host}...`)
+    await download(url, temporary, source.headers)
     const digest = await sha256(temporary)
     if (digest !== manifest.sha256) throw new Error(`checksum mismatch (got ${digest})`)
     fs.renameSync(temporary, destination)

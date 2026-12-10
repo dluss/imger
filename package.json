@@ -1,6 +1,6 @@
 {
   "name": "imger",
-  "version": "1.1.9",
+  "version": "1.2.0",
   "description": "Professional image management and processing desktop app",
   "license": "SEE LICENSE IN LICENSE",
   "main": "out/main/index.js",
