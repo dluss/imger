@@ -32,6 +32,23 @@ const PLATFORM_TEXT: Record<DownloadPlatform, string> = {
   youtube: '#DADAD6', tiktok: '#CCCCCA', instagram: '#BDBDBB', other: '#AEAEAC',
 }
 
+type VideoInfo = Awaited<ReturnType<typeof window.api.fetchVideoInfo>>
+
+// One details lookup per link, shared by the panel and the download card, so
+// pressing Download before the title and thumbnail arrive still fills them in.
+const infoRequests = new Map<string, Promise<VideoInfo>>()
+function requestVideoInfo(url: string, cookieSource: DownloadCookieSource): Promise<VideoInfo> {
+  const key = `${cookieSource}\n${url}`
+  let request = infoRequests.get(key)
+  if (!request) {
+    request = window.api.fetchVideoInfo(url, cookieSource)
+    infoRequests.set(key, request)
+    // Keep successful lookups; let failed or empty ones be retried.
+    request.then((info) => { if (!info.title) infoRequests.delete(key) }, () => infoRequests.delete(key))
+  }
+  return request
+}
+
 export const DownloadPanel: React.FC = () => {
   const downloadSettings = useAppStore((state) => state.downloadSettings)
   const updateDownloadSettings = useAppStore((state) => state.updateDownloadSettings)
@@ -70,9 +87,10 @@ export const DownloadPanel: React.FC = () => {
       setTitleLoading(true)
       try {
         const detected = await window.api.detectPlatform(url)
-        const info = await window.api.fetchVideoInfo(url, downloadSettings.cookieSource)
         if (requestVersion.current !== version) return
         setPlatform(detected)
+        const info = await requestVideoInfo(url, downloadSettings.cookieSource)
+        if (requestVersion.current !== version) return
         if (info.title && !useAppStore.getState().downloadSettings.customFilename) updateDownloadSettings({ customFilename: info.title })
         else setMetadataUnavailable(true)
         if (info.thumbnail) setThumbnailUrl(info.thumbnail)
@@ -106,12 +124,23 @@ export const DownloadPanel: React.FC = () => {
     const url = downloadSettings.url.trim()
     if (!url || !outputDir || isDownloading) return
     const id = `dl-${Date.now()}`
+    const detected = platform !== 'other' ? platform : await window.api.detectPlatform(url)
     addDownload({
-      id, url, platform,
+      id, url, platform: detected,
       title: downloadSettings.customFilename || url,
       thumbnail: thumbnailUrl || undefined,
       status: 'downloading', progress: 0, speed: '',
     })
+    if (!thumbnailUrl || !downloadSettings.customFilename) {
+      requestVideoInfo(url, downloadSettings.cookieSource).then((info) => {
+        const card = useAppStore.getState().downloads.find((download) => download.id === id)
+        if (!card) return
+        updateDownload(id, {
+          ...(info.thumbnail && !card.thumbnail ? { thumbnail: info.thumbnail } : {}),
+          ...(info.title && card.title === url ? { title: info.title } : {}),
+        })
+      }).catch(() => undefined)
+    }
     setIsDownloading(true)
     try {
       await window.api.startDownload(id, url, {
