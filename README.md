@@ -2,7 +2,7 @@
   <img src="resources/icon-source.png" width="104" alt="IMGer" />
   <h1>IMGer</h1>
   <h3>Your images, engineered.</h3>
-  <p>Remove backgrounds, compress, convert, resize and pull frames from video.<br />One calm desktop app that keeps every file on your computer.</p>
+  <p><b>Free background remover, image compressor and video downloader for Windows and Mac.</b><br />Remove backgrounds, compress, convert and resize photos, or save videos from YouTube, TikTok and Instagram.<br />One calm desktop app that works offline and keeps every file on your computer.</p>
 
   <p>
     <a href="https://github.com/dluss/imger/releases/latest"><img src="https://img.shields.io/github/v/release/dluss/imger?style=flat-square&label=latest&color=5B6DF5" alt="Latest release" /></a>
@@ -21,7 +21,7 @@
 <!-- download-buttons:end -->
 
 <p align="center">
-  <img src="docs/screenshots/hero.webp" alt="IMGer home screen" width="960" />
+  <img src="docs/screenshots/hero.webp" alt="IMGer desktop app home screen with tools for background removal, compression, resizing and video download" width="960" />
 </p>
 
 <table>
@@ -48,7 +48,7 @@ Hair, fur, glass and soft shadows are the hard part of any cutout. IMGer runs th
 
 Save a video from YouTube, TikTok, Instagram and many other sites with one paste. Pick the quality you want, or keep just the audio as an MP3. Private or age-restricted videos you have access to can use the sign-in from your own browser, so there's no password to hand over.
 
-<p align="center"><img src="docs/screenshots/download.webp" alt="The Download screen with a URL field, quality picker and audio-only switch" width="880" /></p>
+<p align="center"><img src="docs/screenshots/download.webp" alt="IMGer downloading a YouTube video, with thumbnail, title, speed and progress" width="880" /></p>
 
 <sub>Only download media you own or have permission to keep, and follow each site's terms.</sub>
 

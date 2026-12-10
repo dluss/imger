@@ -1,7 +1,7 @@
 {
   "name": "imger",
   "version": "1.2.0",
-  "description": "Professional image management and processing desktop app",
+  "description": "Free, offline background remover, image compressor and converter, and video downloader for Windows and macOS",
   "license": "SEE LICENSE IN LICENSE",
   "main": "out/main/index.js",
   "author": "Daniil (https://github.com/dluss)",

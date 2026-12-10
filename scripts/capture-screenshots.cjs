@@ -63,7 +63,7 @@ function driver(win) {
       await sleep(2500)
     },
     // Sets a React-controlled input the way a user edit would.
-    async setInput(selector, value, nth = 0) {
+    async setInput(selector, value, nth = 0, { submit = true } = {}) {
       const ok = await js(`(() => {
         const el = document.querySelectorAll(${JSON.stringify(selector)})[${nth}];
         if (!el) return false;
@@ -71,7 +71,7 @@ function driver(win) {
         setter.call(el, ${JSON.stringify(String(value))});
         el.dispatchEvent(new Event('input', { bubbles: true }));
         el.dispatchEvent(new Event('change', { bubbles: true }));
-        el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+        if (${submit}) el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
         el.blur();
         return true;
       })()`)

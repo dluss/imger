@@ -32,10 +32,21 @@ module.exports = {
     await d.click('Clear all')
   },
 
+  // A download in progress, shot every 1.5 s as download-1..5; copy the best
+  // mid-download frame to download.png before composing. Uses Big Buck Bunny (Blender Foundation, CC BY 3.0),
+  // so the capture shows a film that anyone may download and share.
   async download(d) {
+    const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
     await d.click('Download')
-    await d.shot('download')
-    console.log('TEXTS ' + JSON.stringify(await d.texts()))
+    await d.click('Click to choose output folder').catch(() => d.click('Change output folder'))
+    await d.setInput('input[placeholder="Paste URL here..."]', 'https://www.youtube.com/watch?v=aqz-KE-bpKQ', 0, { submit: false })
+    await pause(30000) // first run fetches the downloader and the video details
+    await d.click('Download video', { prefix: true })
+    for (const [index, wait] of [1500, 1500, 1500, 1500, 1500].entries()) {
+      await pause(wait)
+      await d.shot(`download-${index + 1}`)
+    }
+    await d.click('Cancel').catch(() => {})
   },
 
   async compress(d) {
